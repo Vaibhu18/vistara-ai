@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
+    "build": "echo 'No build step required for backend'",
     "dev": "node --watch src/server.js",
     "seed": "node src/utils/seed.js",
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
