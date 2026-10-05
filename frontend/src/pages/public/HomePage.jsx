@@ -162,7 +162,7 @@ export default function HomePage() {
             {/* Tagline Badge */}
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-cyan-300 backdrop-blur-md">
               <IoSparklesOutline className="size-3.5 text-cyan-300" />
-              <span>Where Real Estate Meets AI • Vistara 2.0</span>
+              <span>Where Real Estate Meets AI</span>
             </div>
 
             {/* Main Headline */}
@@ -333,7 +333,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* ===================== INTERACTIVE EMI CALCULATOR (2.0 FEATURE) ===================== */}
+      {/* ===================== INTERACTIVE EMI CALCULATOR ===================== */}
       <section className="bg-muted/40 border-y border-border py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">

@@ -52,12 +52,12 @@ export function Pagination({ page, totalPages, totalCount, onPage, label = "resu
 }
 
 const TONES = {
-  neutral: "bg-muted text-muted-foreground",
-  blue: "bg-primary/10 text-primary",
-  green: "bg-success/15 text-success",
-  amber: "bg-warning/20 text-amber-700 dark:text-amber-300",
-  red: "bg-destructive/10 text-destructive",
-  violet: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
+  neutral: "bg-muted text-muted-foreground border border-border/80",
+  blue: "bg-primary/10 text-primary border border-primary/20",
+  green: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25",
+  amber: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25",
+  red: "bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/25",
+  violet: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/25",
 };
 
 export function Pill({ tone = "neutral", className, children }) {

@@ -34,8 +34,16 @@
   --color-hot: var(--hot);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-strong: var(--sidebar-strong);
   --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -45,57 +53,90 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Brand palette derived from the Vistara logo: electric blue + cyan on deep navy. */
+/* Brand palette derived directly from the Vistara AI logo:
+   Electric Azure (#0284c7) + Vivid Cyan (#00d2ff) with deep midnight navy ground (#070d24).
+   Mirrors the Axentra / vcode-erp design system with tailored blue/cyan harmonies. */
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.003 250);
-  --foreground: oklch(0.22 0.04 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.04 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.04 265);
-  --primary: oklch(0.52 0.21 263);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.01 255);
-  --secondary-foreground: oklch(0.28 0.06 265);
-  --muted: oklch(0.965 0.006 255);
-  --muted-foreground: oklch(0.5 0.03 260);
-  --accent: oklch(0.95 0.03 250);
-  --accent-foreground: oklch(0.3 0.1 263);
-  --destructive: oklch(0.577 0.22 27);
-  --border: oklch(0.92 0.008 255);
-  --input: oklch(0.9 0.01 255);
-  --ring: oklch(0.6 0.15 263);
-  --brand: oklch(0.52 0.21 263);
-  --brand-soft: oklch(0.95 0.03 250);
-  --navy: oklch(0.2 0.06 265);
-  --success: oklch(0.58 0.15 155);
-  --warning: oklch(0.72 0.15 75);
-  --hot: oklch(0.6 0.22 25);
-  --sidebar: oklch(0.2 0.06 265);
-  --sidebar-foreground: oklch(0.92 0.02 255);
-  --sidebar-accent: oklch(0.28 0.07 265);
-  --sidebar-border: oklch(0.3 0.05 265);
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #64748b;
+  --accent: #f8fafc;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #0284c7;
+  --brand: #0284c7;
+  --brand-soft: #e0f2fe;
+  --navy: #070d24;
+  --success: #16a34a;
+  --warning: #d97706;
+  --hot: #dc2626;
+
+  /* Sidebar — Clean Enterprise Ground, Vistara Electric Azure accent */
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #334155;
+  --sidebar-muted: #64748b;
+  --sidebar-strong: #0f172a;
+  --sidebar-primary: #0284c7;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-active: #e0f2fe;
+  --sidebar-active-foreground: #0284c7;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #0284c7;
 }
 
 .dark {
-  --background: oklch(0.17 0.03 265);
-  --foreground: oklch(0.96 0.01 255);
-  --card: oklch(0.21 0.035 265);
-  --card-foreground: oklch(0.96 0.01 255);
-  --popover: oklch(0.21 0.035 265);
-  --popover-foreground: oklch(0.96 0.01 255);
-  --primary: oklch(0.65 0.19 260);
-  --primary-foreground: oklch(0.15 0.03 265);
-  --secondary: oklch(0.27 0.04 265);
-  --secondary-foreground: oklch(0.96 0.01 255);
-  --muted: oklch(0.27 0.04 265);
-  --muted-foreground: oklch(0.72 0.03 260);
-  --accent: oklch(0.3 0.06 265);
-  --accent-foreground: oklch(0.96 0.01 255);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 15%);
-  --brand-soft: oklch(0.28 0.07 265);
+  --background: #030712;
+  --foreground: #f8fafc;
+  --card: #0b1120;
+  --card-foreground: #f8fafc;
+  --popover: #0b1120;
+  --popover-foreground: #f8fafc;
+  --primary: #38bdf8;
+  --primary-foreground: #030712;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #131d31;
+  --muted-foreground: #94a3b8;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --border: #1e293b;
+  --input: #334155;
+  --ring: #38bdf8;
+  --brand: #38bdf8;
+  --brand-soft: #0c2849;
+  --navy: #070d24;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --hot: #ef4444;
+
+  /* Sidebar in Dark Mode — Deep midnight navy ground with bright cyan-azure active pill */
+  --sidebar: #080d1a;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-muted: #94a3b8;
+  --sidebar-strong: #f8fafc;
+  --sidebar-primary: #38bdf8;
+  --sidebar-primary-foreground: #030712;
+  --sidebar-accent: #111a2e;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-active: #0c2849;
+  --sidebar-active-foreground: #7dd3fc;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #38bdf8;
 }
 
 @layer base {
@@ -127,12 +168,12 @@
 /* Real estate luxury backdrop utilities */
 .real-estate-grid {
   background-size: 32px 32px;
-  background-image: radial-gradient(circle, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(2, 132, 199, 0.08) 1px, transparent 1px);
 }
 
 .real-estate-grid-dark {
   background-size: 32px 32px;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
 }
 
 /* Custom sleek scrollbar for tables and drawers */
@@ -144,11 +185,18 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.8 0.01 255 / 40%);
+  background: rgba(100, 116, 139, 0.25);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.65 0.02 255 / 60%);
+  background: rgba(100, 116, 139, 0.45);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .glass-panel {
@@ -163,10 +211,9 @@
 }
 
 .card-elevated {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 .card-elevated:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.08), 0 3px 8px -2px rgba(15, 23, 42, 0.03);
 }
-

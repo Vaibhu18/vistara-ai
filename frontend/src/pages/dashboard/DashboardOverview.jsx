@@ -1,23 +1,24 @@
 import { useAsync } from "@/hooks/useAsync";
 import { Link } from "react-router-dom";
 import {
-  IoBusinessOutline,
-  IoPeopleOutline,
-  IoSparklesOutline,
-  IoFlameOutline,
-  IoCallOutline,
-  IoCalendarOutline,
-  IoPersonOutline,
-  IoChatbubblesOutline,
-  IoArrowForward,
-  IoChevronForward,
-} from "react-icons/io5";
+  Building2,
+  Users,
+  Flame,
+  PhoneCall,
+  Calendar,
+  Sparkles,
+  ArrowRight,
+  MessageSquare,
+  UserCheck,
+  TrendingUp,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/DashboardLayout";
+import { KpiCard } from "@/components/dashboard/KpiCard";
+import DashCard from "@/components/dashboard/DashCard";
 import {
   ErrorState,
   LeadStatusPill,
   PageLoader,
-  Stat,
   TemperaturePill,
   CallStatusPill,
   formatDateTime,
@@ -26,22 +27,27 @@ import {
 import { useAuth } from "@/features/auth/authContext";
 import { dashboardService } from "@/services/dashboard.service";
 
-function Bars({ rows, total }) {
+function MetricBars({ rows, total }) {
   return (
     <ul className="space-y-3.5">
       {rows.map((r) => {
         const pct = total ? Math.round((r.value / total) * 100) : 0;
         return (
-          <li key={r.label} className="space-y-1">
-            <div className="flex justify-between text-xs sm:text-sm">
-              <span className="font-medium text-foreground">{r.label}</span>
-              <span className="font-semibold text-muted-foreground tabular-nums">
-                {r.value} <span className="text-[11px] text-muted-foreground/60 font-normal">({pct}%)</span>
+          <li key={r.label} className="space-y-1.5">
+            <div className="flex justify-between text-xs sm:text-[13px]">
+              <span className="font-semibold text-foreground">{r.label}</span>
+              <span className="font-bold text-muted-foreground tabular-nums">
+                {r.value}{" "}
+                <span className="text-[11px] text-muted-foreground/70 font-normal">
+                  ({pct}%)
+                </span>
               </span>
             </div>
             <div className="h-2 rounded-full bg-muted overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${r.color || "bg-primary"}`}
+                className={`h-full rounded-full transition-all duration-500 ${
+                  r.color || "bg-primary"
+                }`}
                 style={{ width: `${total ? Math.max(r.value ? 4 : 0, pct) : 0}%` }}
               />
             </div>
@@ -62,8 +68,28 @@ export default function DashboardOverview() {
   if (loading && !data) return <PageLoader label="Loading executive metrics…" />;
   if (error && !data) return <ErrorState message="We couldn't load the dashboard." onRetry={reload} />;
 
-  const { stats: s, leadsByStatus, leadsByTemperature, callOutcomes, recentLeads, recentConversations } = data;
-  const pipeline = LEAD_STATUS_OPTIONS.map((o) => ({ label: o.label, value: leadsByStatus[o.value] || 0 }));
+  const {
+    stats: s,
+    leadsByStatus,
+    leadsByTemperature,
+    callOutcomes,
+    recentLeads,
+    recentConversations,
+  } = data;
+
+  const pipeline = LEAD_STATUS_OPTIONS.map((o) => ({
+    label: o.label,
+    value: leadsByStatus[o.value] || 0,
+    color:
+      o.value === "CONVERTED"
+        ? "bg-emerald-500"
+        : o.value === "SITE_VISIT"
+          ? "bg-cyan-500"
+          : o.value === "NEW"
+            ? "bg-primary"
+            : undefined,
+  }));
+
   const temps = [
     { label: "Hot (Score 80–100)", value: leadsByTemperature.HOT || 0, color: "bg-red-500" },
     { label: "Warm (Score 50–79)", value: leadsByTemperature.WARM || 0, color: "bg-amber-500" },
@@ -71,160 +97,219 @@ export default function DashboardOverview() {
     { label: "Unscored Enquiries", value: leadsByTemperature.unscored || 0, color: "bg-muted-foreground/40" },
   ];
 
+  const totalCalls =
+    callOutcomes.inbound + callOutcomes.outbound + callOutcomes.declined + callOutcomes.missed;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <PageHeader
         title={`Welcome back, ${user.name.split(" ")[0]}`}
         description={
           isAdmin
-            ? "Live executive view of residential property inventory, lead scoring, and bilingual AI calls."
+            ? "Live executive view of property inventory, real estate lead scoring, and bilingual AI voice calls."
             : "Your assigned property leads and AI follow-up requests."
         }
       />
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
         {isAdmin ? (
           <>
-            <Stat label="Active Properties" value={s.activeProperties} hint={`${s.totalProperties} total listed`} icon={IoBusinessOutline} />
-            <Stat label="Total Customer Leads" value={s.totalLeads} hint={`${s.newLeads} new enquiries`} icon={IoPeopleOutline} />
-            <Stat label="Hot Qualified Leads" value={s.hotLeads} icon={IoFlameOutline} tone="red" />
-            <Stat label="AI Voice Conversations" value={s.aiConversations} hint={`${s.completedConversations} completed`} icon={IoSparklesOutline} tone="violet" />
+            <KpiCard
+              label="Active Properties"
+              value={s.activeProperties}
+              hint={`${s.totalProperties} total listed`}
+              icon={Building2}
+              href="/dashboard/properties"
+            />
+            <KpiCard
+              label="Customer Leads"
+              value={s.totalLeads}
+              hint={`${s.newLeads} new inquiries`}
+              icon={Users}
+              href="/dashboard/leads"
+            />
+            <KpiCard
+              label="Hot Qualified Leads"
+              value={s.hotLeads}
+              hint="Score 80–100"
+              icon={Flame}
+              tone="negative"
+              href="/dashboard/leads?temperature=HOT"
+            />
+            <KpiCard
+              label="AI Voice Calls"
+              value={s.aiConversations}
+              hint={`${s.completedConversations} completed`}
+              icon={PhoneCall}
+              tone="primary"
+              href="/dashboard/conversations"
+            />
           </>
         ) : (
           <>
-            <Stat label="Assigned to Me" value={s.assignedToMe} icon={IoPersonOutline} />
-            <Stat label="New Leads" value={s.newLeads} icon={IoPeopleOutline} />
-            <Stat label="Hot Leads" value={s.hotLeads} icon={IoFlameOutline} tone="red" />
-            <Stat label="Follow-ups Due" value={s.followUps} icon={IoCallOutline} tone="amber" />
+            <KpiCard
+              label="Assigned to Me"
+              value={s.assignedToMe}
+              icon={UserCheck}
+              href="/dashboard/leads"
+            />
+            <KpiCard
+              label="New Enquiries"
+              value={s.newLeads}
+              icon={Users}
+              href="/dashboard/leads?status=NEW"
+            />
+            <KpiCard
+              label="Hot Leads"
+              value={s.hotLeads}
+              icon={Flame}
+              tone="negative"
+              href="/dashboard/leads?temperature=HOT"
+            />
+            <KpiCard
+              label="Follow-ups Due"
+              value={s.followUps}
+              icon={PhoneCall}
+              tone="warning"
+              href="/dashboard/leads?status=FOLLOW_UP"
+            />
           </>
         )}
-        <Stat label="Site Visits Booked" value={s.siteVisits} icon={IoCalendarOutline} tone="green" />
-        {!isAdmin && <Stat label="AI Voice Calls" value={s.aiConversations} icon={IoSparklesOutline} tone="violet" />}
+      </div>
+
+      {/* Secondary Metrics Strip */}
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3">
+        <KpiCard
+          label="Site Visits Booked"
+          value={s.siteVisits}
+          caption="Scheduled customer property walk-throughs"
+          icon={Calendar}
+          tone="positive"
+        />
+        <KpiCard
+          label="AI Engine Utilization"
+          value={`${s.aiConversations > 0 ? Math.round((s.completedConversations / s.aiConversations) * 100) : 100}%`}
+          caption="Completed voice calls without dropout"
+          icon={Sparkles}
+          tone="primary"
+        />
+        <KpiCard
+          label="Pipeline Conversion"
+          value={`${s.totalLeads > 0 ? Math.round((s.siteVisits / s.totalLeads) * 100) : 0}%`}
+          caption="Leads advancing to site visits"
+          icon={TrendingUp}
+          className="col-span-2 md:col-span-1"
+        />
       </div>
 
       {/* Performance Analytics Grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card-elevated rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-border/60 mb-4">
-            <h3 className="font-bold text-base text-foreground">Lead Pipeline</h3>
-            <span className="text-xs font-semibold text-muted-foreground">{s.totalLeads} Total</span>
-          </div>
-          <Bars rows={pipeline} total={s.totalLeads} />
-        </section>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <DashCard
+          title="Lead Pipeline"
+          subtitle={`${s.totalLeads} Total Customer Inquiries`}
+          href="/dashboard/leads"
+        >
+          <MetricBars rows={pipeline} total={s.totalLeads} />
+        </DashCard>
 
-        <section className="card-elevated rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-border/60 mb-4">
-            <h3 className="font-bold text-base text-foreground">Lead Temperature</h3>
-            <span className="text-xs font-semibold text-muted-foreground">Gemini AI Scored</span>
-          </div>
-          <Bars rows={temps} total={s.totalLeads} />
-        </section>
+        <DashCard
+          title="Lead Temperature"
+          subtitle="AI Voice Scored & Categorized"
+          href="/dashboard/leads"
+        >
+          <MetricBars rows={temps} total={s.totalLeads} />
+        </DashCard>
 
-        <section className="card-elevated rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-border/60 mb-4">
-            <h3 className="font-bold text-base text-foreground">AI Voice Call Outcomes</h3>
-            <span className="text-xs font-semibold text-muted-foreground">{s.aiConversations} Total</span>
-          </div>
-          <Bars
-            total={callOutcomes.inbound + callOutcomes.outbound + callOutcomes.declined + callOutcomes.missed}
+        <DashCard
+          title="AI Voice Call Outcomes"
+          subtitle={`${s.aiConversations} Total recorded calls`}
+          href="/dashboard/conversations"
+        >
+          <MetricBars
+            total={totalCalls}
             rows={[
-              { label: "Customer Inbound Call", value: callOutcomes.inbound },
-              { label: "AI Outbound Callback", value: callOutcomes.outbound, color: "bg-indigo-600" },
+              { label: "Customer Inbound Call", value: callOutcomes.inbound, color: "bg-primary" },
+              { label: "AI Outbound Callback", value: callOutcomes.outbound, color: "bg-cyan-500" },
               { label: "Declined Call", value: callOutcomes.declined, color: "bg-amber-500" },
               { label: "Missed / No Answer", value: callOutcomes.missed, color: "bg-muted-foreground/50" },
             ]}
           />
-        </section>
+        </DashCard>
       </div>
 
       {/* Recent Activity Section */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* Recent Leads */}
-        <section className="card-elevated rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-muted/20">
-            <div>
-              <h3 className="font-bold text-foreground">Recent Customer Leads</h3>
-              <p className="text-xs text-muted-foreground">Inquiries from verified residential projects</p>
-            </div>
-            <Link
-              to="/dashboard/leads"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <span>View all</span>
-              <IoArrowForward className="size-3" />
-            </Link>
-          </div>
-
-          {recentLeads.length === 0 ? (
-            <p className="px-5 py-12 text-center text-sm text-muted-foreground">No leads recorded yet.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {recentLeads.map((l) => (
-                <li key={l._id} className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-muted/30 transition-colors">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-xs">
-                      {l.name?.[0]?.toUpperCase() || "L"}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-foreground">{l.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {l.propertyId?.siteName} · {formatDateTime(l.createdAt)}
-                      </p>
-                    </div>
+        <DashCard
+          title="Recent Customer Leads"
+          subtitle="Inquiries from verified residential projects"
+          href="/dashboard/leads"
+          isEmpty={recentLeads.length === 0}
+          emptyTitle="No leads recorded yet"
+          emptyHint="Customer inquiries from properties will appear here."
+        >
+          <ul className="-mx-4 -my-4 sm:-mx-5 sm:-my-5 divide-y divide-border">
+            {recentLeads.map((l) => (
+              <li
+                key={l._id}
+                className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-muted/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs ring-1 ring-primary/20">
+                    {l.name?.[0]?.toUpperCase() || "L"}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs sm:text-sm font-bold text-foreground">
+                      {l.name}
+                    </p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {l.propertyId?.siteName} · {formatDateTime(l.createdAt)}
+                    </p>
                   </div>
-                  <LeadStatusPill status={l.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                </div>
+                <LeadStatusPill status={l.status} />
+              </li>
+            ))}
+          </ul>
+        </DashCard>
 
-        {/* Recent AI Calls */}
-        <section className="card-elevated rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-muted/20">
-            <div>
-              <h3 className="font-bold text-foreground">Recent Voice Conversations</h3>
-              <p className="text-xs text-muted-foreground">Transcripts scored by Gemini AI</p>
-            </div>
-            <Link
-              to="/dashboard/conversations"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <span>View all</span>
-              <IoArrowForward className="size-3" />
-            </Link>
-          </div>
-
-          {recentConversations.length === 0 ? (
-            <div className="px-5 py-12 text-center text-sm text-muted-foreground">
-              <IoChatbubblesOutline className="mx-auto mb-2 size-6 opacity-40" />
-              <span>No AI conversations recorded yet.</span>
-            </div>
-          ) : (
-            <ul className="divide-y divide-border">
-              {recentConversations.map((c) => (
-                <li key={c._id} className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-muted/30 transition-colors">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
-                      <IoSparklesOutline className="size-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-foreground">{c.leadId?.name || "Customer"}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {c.propertyId?.siteName} · {formatDateTime(c.startedAt || c.requestedAt)}
-                      </p>
-                    </div>
+        {/* Recent AI Voice Calls */}
+        <DashCard
+          title="Recent Voice Conversations"
+          subtitle="Transcripts scored by Gemini AI"
+          href="/dashboard/conversations"
+          isEmpty={recentConversations.length === 0}
+          emptyTitle="No AI conversations recorded yet"
+          emptyHint="Conversations with the bilingual voice AI will appear here."
+        >
+          <ul className="-mx-4 -my-4 sm:-mx-5 sm:-my-5 divide-y divide-border">
+            {recentConversations.map((c) => (
+              <li
+                key={c._id}
+                className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-muted/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold text-xs ring-1 ring-cyan-500/20">
+                    <Sparkles className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs sm:text-sm font-bold text-foreground">
+                      {c.leadId?.name || "Customer"}
+                    </p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {c.propertyId?.siteName} · {formatDateTime(c.startedAt || c.requestedAt)}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <TemperaturePill temperature={c.leadTemperature} score={c.leadScore} />
-                    <CallStatusPill status={c.status} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <TemperaturePill temperature={c.leadTemperature} score={c.leadScore} />
+                  <CallStatusPill status={c.status} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </DashCard>
       </div>
     </div>
   );

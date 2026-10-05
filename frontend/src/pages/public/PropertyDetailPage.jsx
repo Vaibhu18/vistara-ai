@@ -544,7 +544,7 @@ export default function PropertyDetailPage() {
                   <div className="space-y-1">
                     <span className="text-xs text-muted-foreground">Govt Subsidy</span>
                     <p className="text-base font-bold text-emerald-600">
-                      {property.financeDetails?.pmayEligible ? "PMAY 2.0 Eligible" : "Standard Terms"}
+                      {property.financeDetails?.pmayEligible ? "PMAY Eligible" : "Standard Terms"}
                     </p>
                   </div>
                 </div>

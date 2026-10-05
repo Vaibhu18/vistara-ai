@@ -13,6 +13,7 @@ import {
 } from "react-icons/io5";
 import logo from "@/assets/logo-mark.png";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useAuth } from "@/features/auth/authContext";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,6 @@ export function Brand({ light = false, className }) {
           <span className={cn("text-lg font-black tracking-tight", light ? "text-white" : "text-foreground")}>
             Vistara<span className="text-primary font-bold">.ai</span>
           </span>
-          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">2.0</span>
         </div>
         <span
           className={cn(
@@ -85,8 +85,11 @@ function Navbar() {
             <span>Marathi Voice AI Live</span>
           </div>
 
+          {/* Theme Toggle */}
+          <ThemeToggle className="ml-2" />
+
           {/* Staff Login / Dashboard CTA */}
-          <Button asChild variant="outline" size="sm" className="ml-3 rounded-xl font-semibold gap-1.5 border-border shadow-2xs hover:bg-muted">
+          <Button asChild variant="outline" size="sm" className="ml-2 rounded-xl font-semibold gap-1.5 border-border shadow-2xs hover:bg-muted">
             <Link to={isAuthenticated ? "/dashboard" : "/login"}>
               <IoLockClosedOutline className="size-3.5 text-muted-foreground" />
               <span>{isAuthenticated ? "Dashboard" : "Staff Portal"}</span>
@@ -119,15 +122,16 @@ function Navbar() {
             </Link>
           ))}
 
-          <div className="pt-2 border-t border-border">
+          <div className="pt-2 border-t border-border flex items-center justify-between">
             <Link
               to={isAuthenticated ? "/dashboard" : "/login"}
               onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-semibold text-primary bg-primary/10"
+              className="flex items-center justify-between rounded-xl px-4 py-2 text-sm font-semibold text-primary bg-primary/10 flex-1 mr-2"
             >
-              <span>{isAuthenticated ? "Go to Dashboard" : "Staff Portal Login"}</span>
+              <span>{isAuthenticated ? "Dashboard" : "Staff Portal Login"}</span>
               <IoArrowForward className="size-4" />
             </Link>
+            <ThemeToggle />
           </div>
         </nav>
       )}
@@ -242,13 +246,17 @@ function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row text-xs text-slate-400">
           <p>© {new Date().getFullYear()} Vistara AI. Where Real Estate Meets AI. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <span>Enterprise Voice Platform</span>
-            <span>•</span>
-            <span>Bank Approved Projects</span>
-            <span>•</span>
-            <span>MahaRERA Registered</span>
-          </div>
+          <p className="font-medium text-slate-400">
+            Powered by{" "}
+            <a
+              href="https://vcode.dev/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-white transition-colors hover:text-cyan-300 underline underline-offset-4 decoration-cyan-400/50"
+            >
+              VCODE.DEV
+            </a>
+          </p>
         </div>
       </div>
     </footer>
