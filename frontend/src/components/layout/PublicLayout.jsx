@@ -249,7 +249,7 @@ function Footer() {
           <p className="font-medium text-slate-400">
             Powered by{" "}
             <a
-              href="https://vcode.dev/"
+              href="https://itsvcode.vercel.app/"
               target="_blank"
               rel="noreferrer"
               className="font-semibold text-white transition-colors hover:text-cyan-300 underline underline-offset-4 decoration-cyan-400/50"

@@ -20,7 +20,6 @@ import { CgSpinner } from "react-icons/cg";
 
 import { useAuth } from "@/features/auth/authContext";
 import { apiError } from "@/components/reusables";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Input } from "@/components/ui/input";
 
 const schema = z.object({
@@ -337,19 +336,18 @@ export default function LoginPage() {
           </div>
 
           {/* Mobile Footer */}
-          <div className="lg:hidden w-full text-center text-xs text-slate-400 dark:text-muted-foreground py-3 border-t border-slate-200/60 dark:border-border/60 mt-4 flex items-center justify-between gap-1.5">
+          <div className="lg:hidden w-full text-xs text-slate-400 dark:text-muted-foreground py-3 border-t border-slate-200/60 dark:border-border/60 mt-4 flex items-center justify-between gap-2">
             <span>© {new Date().getFullYear()} {websiteName}</span>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <span className="font-medium text-slate-700 dark:text-foreground">
-                Where Real Estate Meets AI
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-auto mb-2 text-center absolute bottom-1 left-1/2 transform -translate-x-1/2">
-            <p className="text-[11px] text-slate-400 dark:text-muted-foreground">
-              Version 1.0.0
+            <p className="font-medium text-slate-500 dark:text-muted-foreground">
+              Powered by{" "}
+              <a
+                href="https://itsvcode.vercel.app/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-slate-900 dark:text-foreground transition-colors hover:text-primary underline underline-offset-4 decoration-primary/40"
+              >
+                VCODE.DEV
+              </a>
             </p>
           </div>
         </section>
@@ -438,7 +436,7 @@ export default function LoginPage() {
             <p className="font-medium text-slate-500 dark:text-muted-foreground">
               Powered by{" "}
               <a
-                href="https://vcode.dev/"
+                href="https://itsvcode.vercel.app/"
                 target="_blank"
                 rel="noreferrer"
                 className="font-semibold text-slate-900 dark:text-foreground transition-colors hover:text-primary underline underline-offset-4 decoration-primary/40"
