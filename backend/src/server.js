@@ -1,0 +1,45 @@
+import http from "http";
+import app from "./app.js";
+import ENV from "./config/env.js";
+import connectDB from "./config/db.js";
+import mongoose from "mongoose";
+import { initLiveGateway } from "./services/voice/liveGateway.js";
+import { sweepStaleCalls } from "./services/voice/callService.js";
+
+const server = http.createServer(app);
+const gateway = initLiveGateway(server);
+
+async function startServer() {
+  try {
+    await connectDB();
+    sweepStaleCalls().then((r) => (r.initiated || r.ringing || r.inProgress) && console.log("[sweeper] closed stale calls:", r)).catch(() => {});
+    setInterval(() => sweepStaleCalls().catch(() => {}), 5 * 60 * 1000).unref();
+
+    server.listen(ENV.PORT, () => {
+      console.log(`🚀 [${ENV.WEB_NAME}] API listening on port ${ENV.PORT} (${ENV.NODE_ENV})`);
+      if (!ENV.GEMINI_API_KEY) console.warn("⚠️  GEMINI_API_KEY is not set - the AI voice assistant is disabled.");
+    });
+  } catch (error) {
+    console.error("❌ Failed to initialize application:", error?.message);
+    process.exit(1);
+  }
+}
+
+// Graceful shutdown: save every in-flight call (transcript + status) before exiting.
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} received - finishing active calls...`);
+  try {
+    await gateway.closeAll();
+    await new Promise((resolve) => server.close(resolve));
+    await mongoose.disconnect();
+  } finally {
+    process.exit(0);
+  }
+}
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+startServer();

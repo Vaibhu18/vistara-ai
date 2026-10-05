@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-devanagari";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-navy: var(--navy);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-hot: var(--hot);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Brand palette derived from the Vistara logo: electric blue + cyan on deep navy. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.22 0.04 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.04 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.04 265);
+  --primary: oklch(0.52 0.21 263);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.96 0.01 255);
+  --secondary-foreground: oklch(0.28 0.06 265);
+  --muted: oklch(0.965 0.006 255);
+  --muted-foreground: oklch(0.5 0.03 260);
+  --accent: oklch(0.95 0.03 250);
+  --accent-foreground: oklch(0.3 0.1 263);
+  --destructive: oklch(0.577 0.22 27);
+  --border: oklch(0.92 0.008 255);
+  --input: oklch(0.9 0.01 255);
+  --ring: oklch(0.6 0.15 263);
+  --brand: oklch(0.52 0.21 263);
+  --brand-soft: oklch(0.95 0.03 250);
+  --navy: oklch(0.2 0.06 265);
+  --success: oklch(0.58 0.15 155);
+  --warning: oklch(0.72 0.15 75);
+  --hot: oklch(0.6 0.22 25);
+  --sidebar: oklch(0.2 0.06 265);
+  --sidebar-foreground: oklch(0.92 0.02 255);
+  --sidebar-accent: oklch(0.28 0.07 265);
+  --sidebar-border: oklch(0.3 0.05 265);
+}
+
+.dark {
+  --background: oklch(0.17 0.03 265);
+  --foreground: oklch(0.96 0.01 255);
+  --card: oklch(0.21 0.035 265);
+  --card-foreground: oklch(0.96 0.01 255);
+  --popover: oklch(0.21 0.035 265);
+  --popover-foreground: oklch(0.96 0.01 255);
+  --primary: oklch(0.65 0.19 260);
+  --primary-foreground: oklch(0.15 0.03 265);
+  --secondary: oklch(0.27 0.04 265);
+  --secondary-foreground: oklch(0.96 0.01 255);
+  --muted: oklch(0.27 0.04 265);
+  --muted-foreground: oklch(0.72 0.03 260);
+  --accent: oklch(0.3 0.06 265);
+  --accent-foreground: oklch(0.96 0.01 255);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  --brand-soft: oklch(0.28 0.07 265);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans antialiased; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-background text-foreground; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+}
+
+/* Call screen: soft breathing rings around the assistant avatar */
+@keyframes ring-pulse { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.85); opacity: 0; } }
+.ring-pulse { animation: ring-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.ring-pulse-delay { animation: ring-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.9s infinite; }
+.ring-pulse-fast { animation: ring-pulse 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+
+@keyframes eq { 0%, 100% { transform: scaleY(0.2); } 50% { transform: scaleY(1); } }
+.eq-bar { animation: eq 0.9s ease-in-out infinite; transform-origin: center; }
+
+@keyframes ring-shake { 0%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-14deg); } 20%, 40% { transform: rotate(14deg); } 60% { transform: rotate(0); } }
+.ring-shake { animation: ring-shake 1.3s ease-in-out infinite; }
+
+@keyframes orb-glow { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.12); } }
+.orb-glow { animation: orb-glow 3s ease-in-out infinite; }
+
+@keyframes sound-wave { 0%, 100% { height: 6px; } 50% { height: 32px; } }
+.sound-wave { animation: sound-wave 1s ease-in-out infinite; }
+
+/* Real estate luxury backdrop utilities */
+.real-estate-grid {
+  background-size: 32px 32px;
+  background-image: radial-gradient(circle, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+}
+
+.real-estate-grid-dark {
+  background-size: 32px 32px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+}
+
+/* Custom sleek scrollbar for tables and drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.8 0.01 255 / 40%);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.65 0.02 255 / 60%);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+.dark .glass-panel {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.card-elevated {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+}
+.card-elevated:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+}
+
