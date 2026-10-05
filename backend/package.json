@@ -9,6 +9,7 @@
     "build": "echo 'No build step required for backend'",
     "dev": "node --watch src/server.js",
     "seed": "node src/utils/seed.js",
+    "migrate": "node src/utils/migrateData.js",
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
   },
   "keywords": [
