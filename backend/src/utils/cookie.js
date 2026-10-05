@@ -1,13 +1,16 @@
 import ENV from "../config/env.js";
 
 function baseOptions() {
-  const sameSite = ["lax", "strict", "none"].includes(ENV.COOKIE_SAME_SITE) ? ENV.COOKIE_SAME_SITE : "lax";
+  const sameSite = ["lax", "strict", "none"].includes(ENV.COOKIE_SAME_SITE)
+    ? ENV.COOKIE_SAME_SITE
+    : (ENV.IS_PROD ? "none" : "lax");
   return {
     httpOnly: true,
     // SameSite=None is only accepted by browsers together with Secure.
     secure: ENV.IS_PROD || sameSite === "none",
     sameSite,
     path: "/",
+    ...(sameSite === "none" && ENV.IS_PROD ? { partitioned: true } : {}),
   };
 }
 

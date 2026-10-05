@@ -99,9 +99,9 @@ const ENV = Object.freeze({
       .update(`call:${process.env.JWT_ACCESS_SECRET || "dev-only-access-secret-change-me"}`)
       .digest("hex"),
 
-  // "lax" works when frontend and API share a site (recommended: serve both under one domain).
-  // Use "none" only for genuinely cross-site deployments (requires HTTPS).
-  COOKIE_SAME_SITE: (process.env.COOKIE_SAME_SITE || "lax").toLowerCase(),
+  // "lax" works when frontend and API share a site.
+  // In production with cross-origin hosting (e.g. Vercel frontend + Render backend), "none" is required.
+  COOKIE_SAME_SITE: (process.env.COOKIE_SAME_SITE || (isProd ? "none" : "lax")).toLowerCase(),
 
   // ---- Gemini ----
   GEMINI_API_KEYS: geminiKeys,

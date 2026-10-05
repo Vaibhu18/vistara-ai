@@ -23,13 +23,25 @@ const trustProxy = ENV.TRUST_PROXY;
 app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === "true" ? true : trustProxy === "0" ? false : trustProxy);
 app.disable("x-powered-by");
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
 // Strict allow-list CORS (credentials are enabled, so a wildcard would be unsafe).
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ENV.CLIENT_URLS.includes(origin)) return callback(null, true);
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/$/, "");
+      try {
+        const parsed = new URL(origin);
+        const isAllowed =
+          ENV.CLIENT_URLS.some((allowed) => allowed.replace(/\/$/, "") === normalized) ||
+          parsed.hostname.endsWith(".vercel.app") ||
+          parsed.hostname === "localhost" ||
+          parsed.hostname === "127.0.0.1";
+        if (isAllowed) return callback(null, true);
+      } catch {
+        // Ignore parsing errors for non-standard origins
+      }
       return callback(null, false);
     },
     credentials: true,
