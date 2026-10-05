@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 import ENV from "./env.js";
+import dns from "node:dns";
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 let cached = global.mongoose;
 
