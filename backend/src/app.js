@@ -15,6 +15,7 @@ import leadRoutes from "./routes/lead.route.js";
 import conversationRoutes from "./routes/conversation.route.js";
 import aiRoutes from "./routes/ai.route.js";
 import dashboardRoutes from "./routes/dashboard.route.js";
+import propertyRequestRoutes from "./routes/propertyListingRequest.route.js";
 
 const app = express();
 
@@ -65,6 +66,7 @@ app.use("/api/v1/leads", leadRoutes);
 app.use("/api/v1/conversations", conversationRoutes);
 app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
+app.use("/api/v1/property-requests", propertyRequestRoutes);
 
 app.use((req, res) => errorResponse(res, 404, "ROUTE_NOT_FOUND", `Route ${req.method} ${req.originalUrl} not found`));
 

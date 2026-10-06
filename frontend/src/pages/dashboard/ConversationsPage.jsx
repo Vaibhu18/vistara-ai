@@ -7,10 +7,12 @@ import Drawer from "@/components/reusables/Drawer";
 import { ConversationDetails } from "@/components/reusables/ConversationView";
 import { CallStatusPill, EmptyState, ErrorState, Pagination, TemperaturePill, apiError, formatDateTime, formatDuration } from "@/components/reusables";
 import { FilterSelect } from "@/components/form/Field";
+import { useAuth } from "@/features/auth/authContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import { conversationService } from "@/services/conversation.service";
 
 export default function ConversationsPage() {
+  const { isBuilder } = useAuth();
   const [f, setF] = useState({ search: "", status: "", direction: "", temperature: "", page: 1 });
   const search = useDebounce(f.search);
   const [openId, setOpenId] = useState(null);
@@ -35,7 +37,14 @@ export default function ConversationsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="AI calls" description="Every conversation with Vistara AI, with transcripts, summaries and lead scores." />
+      <PageHeader
+        title="AI Voice Calls"
+        description={
+          isBuilder
+            ? "Voice conversation transcripts, buyer inquiries, and AI summaries for your projects."
+            : "Every conversation with Vistara AI, with transcripts, summaries and lead scores."
+        }
+      />
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
         <div className="relative min-w-[200px] flex-1"><IoSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={f.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search by customer name or phone" aria-label="Search conversations" className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:ring-3 focus-visible:ring-ring/40" /></div>
@@ -66,8 +75,24 @@ export default function ConversationsPage() {
       )}
       {data && <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} label="conversations" onPage={(p) => setF((x) => ({ ...x, page: p }))} />}
 
-      <Drawer open={!!openId} onClose={() => setOpenId(null)} title={detail?.leadId?.name || "Conversation"} subtitle={detail ? `${detail.leadId?.phone} · ${detail.propertyId?.siteName}` : ""} width="max-w-2xl">
-        {detail ? <ConversationDetails conversation={detail} onRegenerate={regenerate} regenerating={regen} /> : one.error ? <ErrorState message="Couldn't open this conversation." onRetry={one.reload} /> : <div className="h-40 animate-pulse rounded-lg bg-muted" />}
+      <Drawer
+        open={!!openId}
+        onClose={() => setOpenId(null)}
+        title={detail?.leadId?.name || "Conversation"}
+        subtitle={detail ? `${detail.isContactMasked ? "Contact Shielded" : detail.leadId?.phone || ""} · ${detail.propertyId?.siteName || "Project"}` : ""}
+        width="max-w-2xl"
+      >
+        {detail ? (
+          <ConversationDetails
+            conversation={detail}
+            onRegenerate={!isBuilder ? regenerate : undefined}
+            regenerating={regen}
+          />
+        ) : one.error ? (
+          <ErrorState message="Couldn't open this conversation." onRetry={one.reload} />
+        ) : (
+          <div className="h-40 animate-pulse rounded-lg bg-muted" />
+        )}
       </Drawer>
     </div>
   );

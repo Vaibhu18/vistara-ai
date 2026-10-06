@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useAsync } from "@/hooks/useAsync";
-import { IoSearch, IoPeopleOutline } from "react-icons/io5";
+import { IoSearch, IoPeopleOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/DashboardLayout";
 import Drawer, { Section, KeyValue } from "@/components/reusables/Drawer";
@@ -22,14 +22,20 @@ function LeadDrawer({ leadId, onClose, onChanged, employees }) {
   const one = useAsync(() => leadService.getLeadById(leadId).then((r) => r.data.data.lead), [leadId], { enabled: !!leadId });
   const lead = one.data;
   return (
-    <Drawer open={!!leadId} onClose={onClose} title={lead?.name || "Lead"} subtitle={lead ? `${lead.phone}${lead.email ? ` · ${lead.email}` : ""}` : ""} width="max-w-2xl">
+    <Drawer
+      open={!!leadId}
+      onClose={onClose}
+      title={lead?.name || "Lead"}
+      subtitle={lead ? `${lead.phone}${lead.isContactMasked ? " · Shielded by Vistara" : lead.email ? ` · ${lead.email}` : ""}` : ""}
+      width="max-w-2xl"
+    >
       {lead && lead._id === leadId ? <LeadBody key={leadId} lead={lead} reload={one.reload} onChanged={onChanged} employees={employees} /> : one.error ? <ErrorState message="Couldn't open this lead." onRetry={one.reload} /> : <div className="h-40 animate-pulse rounded-lg bg-muted" />}
     </Drawer>
   );
 }
 
 function LeadBody({ lead, reload, onChanged, employees }) {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isBuilder } = useAuth();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [openConv, setOpenConv] = useState(0);
@@ -53,17 +59,36 @@ function LeadBody({ lead, reload, onChanged, employees }) {
         <div className="space-y-7">
           <div className="flex flex-wrap items-center gap-2"><LeadStatusPill status={lead.status} /><TemperaturePill temperature={lead.leadTemperature} score={lead.leadScore} /><CallStatusPill status={lead.aiCallStatus} /></div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <SelectField label="Status" value={lead.status} disabled={busy} onChange={(e) => save({ status: e.target.value }, "Status updated")} options={LEAD_STATUS_OPTIONS} />
-            {isAdmin ? (
-              <SelectField label="Assigned to" value={assignee} disabled={busy} onChange={(e) => save({ assignedEmployee: e.target.value || null }, "Assignment updated")} placeholder="Unassigned" options={employees.map((e) => ({ value: e._id, label: e.name }))} />
-            ) : (
-              <div className="space-y-1.5"><p className="text-sm font-medium">Assigned to</p>
-                <div className="flex h-10 items-center justify-between gap-2 rounded-md border border-input px-3 text-sm"><span>{lead.assignedEmployee?.name || "Unassigned"}</span>
-                  {!assignee && <Button size="xs" disabled={busy} onClick={() => save({ assignedEmployee: user.id }, "Lead assigned to you")}>Assign to me</Button>}
-                  {mine && <Button size="xs" variant="outline" disabled={busy} onClick={() => save({ assignedEmployee: null }, "Lead released")}>Release</Button>}</div></div>
-            )}
-          </div>
+          {isBuilder ? (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <IoShieldCheckmarkOutline className="size-4 text-primary shrink-0" />
+                <div>
+                  <p className="font-semibold text-foreground">Contact Protected · Managed by Vistara Concierge</p>
+                  <p className="text-[11px] text-muted-foreground">Direct customer outreach is handled through official Vistara representatives.</p>
+                </div>
+              </div>
+              <Button
+                size="xs"
+                onClick={() => toast.success("Site visit request submitted to Vistara Concierge desk!")}
+                className="h-8 font-semibold text-xs"
+              >
+                Request Site Visit
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SelectField label="Status" value={lead.status} disabled={busy} onChange={(e) => save({ status: e.target.value }, "Status updated")} options={LEAD_STATUS_OPTIONS} />
+              {isAdmin ? (
+                <SelectField label="Assigned to" value={assignee} disabled={busy} onChange={(e) => save({ assignedEmployee: e.target.value || null }, "Assignment updated")} placeholder="Unassigned" options={employees.map((e) => ({ value: e._id, label: e.name }))} />
+              ) : (
+                <div className="space-y-1.5"><p className="text-sm font-medium">Assigned to</p>
+                  <div className="flex h-10 items-center justify-between gap-2 rounded-md border border-input px-3 text-sm"><span>{lead.assignedEmployee?.name || "Unassigned"}</span>
+                    {!assignee && <Button size="xs" disabled={busy} onClick={() => save({ assignedEmployee: user.id }, "Lead assigned to you")}>Assign to me</Button>}
+                    {mine && <Button size="xs" variant="outline" disabled={busy} onClick={() => save({ assignedEmployee: null }, "Lead released")}>Release</Button>}</div></div>
+              )}
+            </div>
+          )}
 
           <Section title="Customer & requirement">
             <KeyValue items={[["Property", lead.propertyId?.siteName], ["Interested in", lead.configuration], ["Budget", lead.budget], ["Purpose", lead.purpose !== "Not Disclosed" ? lead.purpose : ""], ["Gender", GENDER[lead.gender]], ["Language", LANG[lead.language]], ["Best time to call", lead.preferredContactTime], ["Source", lead.source?.replaceAll("_", " ").toLowerCase()], ["Received", formatDateTime(lead.createdAt)]]} />
@@ -96,7 +121,7 @@ function LeadBody({ lead, reload, onChanged, employees }) {
 }
 
 export default function LeadsManager() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isBuilder } = useAuth();
   const [f, setF] = useState({ search: "", status: "", temperature: "", propertyId: "", employeeId: "", aiCallStatus: "", sort: "newest", page: 1 });
   const search = useDebounce(f.search);
   const [openId, setOpenId] = useState(null);
@@ -118,9 +143,26 @@ export default function LeadsManager() {
   const close = useCallback(() => setOpenId(null), []);
   const filtered = f.status || f.temperature || f.propertyId || f.employeeId || f.aiCallStatus || search;
 
+  const pageDesc = isBuilder
+    ? "Interested buyers and inquiries for your development inventory (Contact shielded by Vistara Concierge)."
+    : isAdmin
+    ? "All customer enquiries and AI-qualified leads."
+    : "Leads assigned to you, plus new unassigned leads you can pick up.";
+
   return (
     <div className="space-y-5">
-      <PageHeader title="Leads" description={isAdmin ? "All customer enquiries and AI-qualified leads." : "Leads assigned to you, plus new unassigned leads you can pick up."} />
+      <PageHeader
+        title={isBuilder ? "Buyer Inquiries" : "Leads"}
+        description={pageDesc}
+        actions={
+          isBuilder && (
+            <div className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary border border-primary/20">
+              <IoShieldCheckmarkOutline className="size-3.5" />
+              <span>Concierge Protected</span>
+            </div>
+          )
+        }
+      />
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
         <div className="relative min-w-[200px] flex-1"><IoSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={f.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search name, phone or email" aria-label="Search leads" className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:ring-3 focus-visible:ring-ring/40" /></div>

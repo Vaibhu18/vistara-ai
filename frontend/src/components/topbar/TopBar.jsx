@@ -25,7 +25,7 @@ const TopBar = () => {
 
   const name = user?.name || "Staff Member";
   const firstName = name.split(" ")[0];
-  const role = isAdmin ? "Admin Console" : "Employee";
+  const role = isAdmin ? "Admin Console" : user?.role === "BUILDER" ? "Builder Partner" : "Employee";
   const initials = (name || "U")
     .split(" ")
     .map((w) => w[0])

@@ -78,4 +78,5 @@ export const propertyListQuery = z.object({
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   sort: z.enum(["newest", "price_asc", "price_desc"]).optional().default("newest"),
+  scope: z.enum(["all", "mine"]).optional(),
 });

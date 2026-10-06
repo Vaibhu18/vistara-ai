@@ -2,27 +2,32 @@ import Property from "../models/property.model.js";
 import Lead from "../models/lead.model.js";
 import Conversation from "../models/conversation.model.js";
 import { leadScopeFilter } from "../utils/leadScope.js";
+import { sanitizeLeadForRole, sanitizeConversationForRole } from "../utils/privacySanitizer.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 
 const toMap = (rows) => Object.fromEntries(rows.map((r) => [r._id ?? "unscored", r.count]));
 
 export async function getDashboardStats(req, res) {
   try {
-    const isEmployee = req.user?.role === "EMPLOYEE";
-    const scope = leadScopeFilter(req.user);
-    const leadFilter = scope; // employees: assigned to them + unassigned pool (same rule as the leads list)
+    const role = req.user?.role;
+    const isEmployee = role === "EMPLOYEE";
+    const isBuilder = role === "BUILDER";
+    const scope = await leadScopeFilter(req.user);
+    const leadFilter = scope;
     const myOnly = isEmployee ? { assignedEmployee: req.user._id } : {};
 
-    const leadIds = isEmployee ? await Lead.find(scope).distinct("_id") : null;
-    const convFilter = isEmployee ? { leadId: { $in: leadIds } } : {};
+    const builderPropFilter = isBuilder ? { $or: [{ builder: req.user._id }, { createdBy: req.user._id }] } : {};
+
+    const leadIds = isEmployee || isBuilder ? await Lead.find(scope).distinct("_id") : null;
+    const convFilter = leadIds ? { leadId: { $in: leadIds } } : {};
 
     const [
       totalProperties, activeProperties, totalLeads, newLeads, hotLeads, followUps, siteVisits, assignedToMe,
       aiConversations, completedConversations, inbound, outbound, declined, missed,
       statusAgg, tempAgg, recentLeads, recentConversations,
     ] = await Promise.all([
-      Property.countDocuments(),
-      Property.countDocuments({ status: "ACTIVE" }),
+      Property.countDocuments(builderPropFilter),
+      Property.countDocuments({ ...builderPropFilter, status: "ACTIVE" }),
       Lead.countDocuments(leadFilter),
       Lead.countDocuments({ ...leadFilter, status: "NEW" }),
       Lead.countDocuments({ ...leadFilter, leadTemperature: "HOT" }),
@@ -47,8 +52,11 @@ export async function getDashboardStats(req, res) {
         .lean(),
     ]);
 
+    const sanitizedLeads = recentLeads.map((l) => sanitizeLeadForRole(l, role));
+    const sanitizedConversations = recentConversations.map((c) => sanitizeConversationForRole(c, role));
+
     return successResponse(res, 200, "Dashboard stats fetched.", {
-      scope: isEmployee ? "EMPLOYEE" : "ADMIN",
+      scope: role,
       stats: {
         totalProperties, activeProperties, totalLeads, newLeads, hotLeads, followUps, siteVisits, assignedToMe,
         aiConversations, completedConversations,
@@ -56,8 +64,8 @@ export async function getDashboardStats(req, res) {
       callOutcomes: { inbound, outbound, declined, missed },
       leadsByStatus: toMap(statusAgg),
       leadsByTemperature: toMap(tempAgg),
-      recentLeads,
-      recentConversations,
+      recentLeads: sanitizedLeads,
+      recentConversations: sanitizedConversations,
     });
   } catch (error) {
     console.error("Dashboard Stats Error:", error?.message);

@@ -6,6 +6,7 @@ import User from "../models/user.model.js";
 import { upsertLeadFromCustomer } from "../services/lead.service.js";
 import { createLeadToken } from "../utils/jwt.js";
 import { leadScopeFilter, canAccessLead, andFilters } from "../utils/leadScope.js";
+import { sanitizeLeadForRole, sanitizeConversationForRole } from "../utils/privacySanitizer.js";
 import { safeRegex } from "../utils/regex.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 
@@ -47,7 +48,8 @@ export async function createInquiry(req, res) {
 export async function getAllLeads(req, res) {
   try {
     const q = req.validQuery;
-    const parts = [leadScopeFilter(req.user)];
+    const scope = await leadScopeFilter(req.user);
+    const parts = [scope];
     const simple = {};
 
     if (q.status) simple.status = q.status;
@@ -78,8 +80,10 @@ export async function getAllLeads(req, res) {
       Lead.find(filter).populate(LEAD_POPULATE).sort(sort).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
     ]);
 
+    const sanitizedLeads = leads.map((l) => sanitizeLeadForRole(l, req.user.role));
+
     return successResponse(res, 200, "Leads retrieved successfully.", {
-      leads,
+      leads: sanitizedLeads,
       totalCount,
       page: q.page,
       totalPages: Math.max(1, Math.ceil(totalCount / q.limit)),
@@ -93,10 +97,14 @@ export async function getAllLeads(req, res) {
 export async function getLeadById(req, res) {
   try {
     const lead = await Lead.findById(req.params.id).populate("propertyId").populate("assignedEmployee", "name email phone").populate("notes.addedBy", "name").lean();
-    if (!lead || !canAccessLead(req.user, lead)) return errorResponse(res, 404, "LEAD_NOT_FOUND", "Lead not found.");
+    const canAccess = await canAccessLead(req.user, lead);
+    if (!lead || !canAccess) return errorResponse(res, 404, "LEAD_NOT_FOUND", "Lead not found.");
 
     const conversations = await Conversation.find({ leadId: lead._id }).sort({ createdAt: -1 }).lean();
-    return successResponse(res, 200, "Lead details retrieved.", { lead: { ...lead, conversations } });
+    const sanitizedConversations = conversations.map((c) => sanitizeConversationForRole(c, req.user.role));
+    const sanitizedLead = sanitizeLeadForRole({ ...lead, conversations: sanitizedConversations }, req.user.role);
+
+    return successResponse(res, 200, "Lead details retrieved.", { lead: sanitizedLead });
   } catch {
     return errorResponse(res, 500, "INTERNAL_SERVER_ERROR", "Failed to retrieve lead.");
   }

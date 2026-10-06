@@ -131,6 +131,12 @@ const propertySchema = new mongoose.Schema(
       ref: "User",
       required: false,
     },
+    builder: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+      default: null,
+    },
   },
   {
     timestamps: true,

@@ -14,12 +14,20 @@ async function syncStartingPrice(propertyId) {
 
 export async function getAllProperties(req, res) {
   try {
-    const { page, limit, search, city, status, configuration, minPrice, maxPrice, sort } = req.validQuery;
+    const { page, limit, search, city, status, configuration, minPrice, maxPrice, sort, scope } = req.validQuery;
     const filter = {};
 
     // Anonymous visitors only ever see ACTIVE (and SOLD_OUT is hidden from the listing too).
-    if (!isStaff(req)) filter.status = "ACTIVE";
-    else if (status) filter.status = status;
+    if (!isStaff(req)) {
+      filter.status = "ACTIVE";
+    } else if (status) {
+      filter.status = status;
+    }
+
+    // Builder or explicit "mine" scope filter
+    if (req.user && (scope === "mine" || req.user.role === "BUILDER")) {
+      filter.$or = [{ builder: req.user._id }, { createdBy: req.user._id }];
+    }
 
     if (city) filter.city = safeRegex(city);
     if (search) {

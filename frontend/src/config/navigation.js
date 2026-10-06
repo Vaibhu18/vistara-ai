@@ -61,6 +61,13 @@ export const NAVIGATIONS = [
     label: "Administration",
     items: [
       {
+        title: "Listing Requests",
+        path: "/dashboard/listing-requests",
+        icon: UserPlus,
+        reactIcon: IoBusinessOutline,
+        adminOnly: true,
+      },
+      {
         title: "Employees",
         path: "/dashboard/employees",
         icon: UserPlus,

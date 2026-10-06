@@ -7,13 +7,14 @@ import { inquirySchema, updateLeadSchema, leadListQuery } from "../validations/l
 
 const router = Router();
 const staff = [authenticate, authorize("ADMIN", "EMPLOYEE")];
+const viewAuthorized = [authenticate, authorize("ADMIN", "EMPLOYEE", "BUILDER")];
 
 // Public: customer enquiry submission
 router.post("/", inquiryLimiter, validateRequestBody(), validateSchema(inquirySchema), createInquiry);
 
-// Staff: lead CRM
-router.get("/", ...staff, validateQuery(leadListQuery), getAllLeads);
-router.get("/:id", ...staff, validateIdParams("id"), getLeadById);
+// Staff & Builder: lead CRM
+router.get("/", ...viewAuthorized, validateQuery(leadListQuery), getAllLeads);
+router.get("/:id", ...viewAuthorized, validateIdParams("id"), getLeadById);
 router.put("/:id", ...staff, validateIdParams("id"), validateRequestBody(), validateSchema(updateLeadSchema), updateLead);
 router.delete("/:id", authenticate, authorize("ADMIN"), validateIdParams("id"), deleteLead);
 

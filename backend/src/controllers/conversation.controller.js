@@ -2,13 +2,14 @@ import mongoose from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import Lead from "../models/lead.model.js";
 import { leadScopeFilter, canAccessLead } from "../utils/leadScope.js";
+import { sanitizeConversationForRole } from "../utils/privacySanitizer.js";
 import { safeRegex } from "../utils/regex.js";
 import { analyzeAndStoreConversation } from "../ai/conversationAnalysis.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 
-/** Ids of leads the caller may see. Employees only ever see conversations of leads they may access. */
+/** Ids of leads the caller may see. Employees & Builders only ever see conversations of leads they may access. */
 async function visibleLeadIds(user) {
-  const scope = leadScopeFilter(user);
+  const scope = await leadScopeFilter(user);
   if (Object.keys(scope).length === 0) return null; // admin: no restriction
   return Lead.find(scope).distinct("_id");
 }
@@ -55,8 +56,10 @@ export async function getAllConversations(req, res) {
         .lean(),
     ]);
 
+    const sanitizedConversations = conversations.map((c) => sanitizeConversationForRole(c, req.user.role));
+
     return successResponse(res, 200, "Conversations retrieved.", {
-      conversations,
+      conversations: sanitizedConversations,
       totalCount,
       page: q.page,
       totalPages: Math.max(1, Math.ceil(totalCount / q.limit)),
@@ -70,10 +73,12 @@ export async function getAllConversations(req, res) {
 export async function getConversationById(req, res) {
   try {
     const conversation = await Conversation.findById(req.params.id).populate("leadId").populate("propertyId", "siteName city address").lean();
-    if (!conversation || !canAccessLead(req.user, conversation.leadId)) {
+    const canAccess = await canAccessLead(req.user, conversation?.leadId);
+    if (!conversation || !canAccess) {
       return errorResponse(res, 404, "CONVERSATION_NOT_FOUND", "Conversation not found.");
     }
-    return successResponse(res, 200, "Conversation details retrieved.", { conversation });
+    const sanitized = sanitizeConversationForRole(conversation, req.user.role);
+    return successResponse(res, 200, "Conversation details retrieved.", { conversation: sanitized });
   } catch {
     return errorResponse(res, 500, "INTERNAL_SERVER_ERROR", "Failed to retrieve conversation.");
   }

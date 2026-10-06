@@ -27,11 +27,21 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ["ADMIN", "EMPLOYEE"],
+        values: ["ADMIN", "EMPLOYEE", "BUILDER"],
         message: "'{VALUE}' is not a valid role.",
       },
       default: "EMPLOYEE",
       index: true,
+    },
+    companyName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    reraNumber: {
+      type: String,
+      trim: true,
+      default: "",
     },
     phone: {
       type: String,
