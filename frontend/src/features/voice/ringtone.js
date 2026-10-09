@@ -1,4 +1,3 @@
-/** Synthesised phone ring (no audio asset needed): two short bursts every ~2s, plus vibration on phones. */
 export class Ringtone {
   constructor() {
     this.ctx = null;
@@ -48,9 +47,7 @@ export class Ringtone {
     if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(0);
     try {
       this.ctx?.close();
-    } catch {
-      /* ignore */
-    }
+    } catch {}
     this.ctx = null;
   }
 }

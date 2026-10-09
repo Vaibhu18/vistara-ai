@@ -1,13 +1,5 @@
 import { pcm16ToFloat32, buildCallSocketUrl } from "./audio";
 
-/**
- * Browser side of a Vistara voice call. Owns the WebSocket, microphone capture and gapless playback.
- * UI-agnostic: it only emits state changes, so it is easy to test and to swap transports later.
- *
- * Emits via `onEvent(type, payload)`:
- *   state: DIALING | RINGING | CONNECTING | LISTENING | THINKING | SPEAKING | MUTED | ENDED | ERROR
- *   ended: { reason, outcome, duration }     error: { code, message }
- */
 export class CallClient {
   constructor({ token, direction, onEvent }) {
     this.token = token;
@@ -27,6 +19,10 @@ export class CallClient {
     this.stateTimer = null;
     this.state = "CONNECTING";
     this.wakeLock = null;
+    this.aiPeak = 0;
+    this.aiPeakAt = 0;
+    this.userPeak = 0;
+    this.userPeakAt = 0;
   }
 
   emit(type, payload) {
@@ -40,13 +36,11 @@ export class CallClient {
     this.emit("state", state);
   }
 
-  /** Must be called from a user gesture (tap) so the browser lets us create audio + ask for the mic. */
   async start() {
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC({ latencyHint: "interactive" });
     await this.ctx.resume();
 
-    // Inbound calls need the mic immediately. Outbound calls ask when the customer taps "Answer".
     if (this.direction === "INBOUND") await this.acquireMic();
 
     const ws = new WebSocket(buildCallSocketUrl(this.token));
@@ -69,12 +63,13 @@ export class CallClient {
     this.node = new AudioWorkletNode(this.ctx, "pcm-capture");
     this.node.port.onmessage = ({ data }) => {
       if (data.rms > 0.02) this.lastUserVoiceAt = performance.now();
+      this.userPeak = data.rms;
+      this.userPeakAt = performance.now();
       if (this.live && !this.muted && this.ws?.readyState === WebSocket.OPEN) this.ws.send(data.pcm);
     };
-    src.connect(this.node); // not connected to destination: we never play the mic back
+    src.connect(this.node);
   }
 
-  /** Customer taps Answer on an AI-initiated call. */
   async answer() {
     this.setState("CONNECTING");
     try {
@@ -95,7 +90,6 @@ export class CallClient {
   hangUp() {
     if (this.ended) return;
     this.send({ type: "end_call" });
-    // The server confirms with call_ended; if it never arrives, don't leave the customer hanging.
     setTimeout(() => !this.ended && this.finish({ reason: "USER_ENDED", outcome: "COMPLETED" }), 2500);
   }
 
@@ -165,21 +159,29 @@ export class CallClient {
     this.sources.add(src);
     src.onended = () => this.sources.delete(src);
     this.lastAiAudioAt = performance.now();
+    let sum = 0;
+    const step = Math.max(1, Math.floor(f32.length / 200));
+    for (let i = 0; i < f32.length; i += step) sum += f32[i] * f32[i];
+    this.aiPeak = Math.sqrt(sum / Math.ceil(f32.length / step));
+    this.aiPeakAt = performance.now();
+  }
+
+  getLevels() {
+    const now = performance.now();
+    const decay = (peak, at) => Math.min(1, peak * 4.5) * Math.exp(-(now - at) / 220);
+    return { ai: decay(this.aiPeak, this.aiPeakAt), user: this.muted ? 0 : decay(this.userPeak, this.userPeakAt) };
   }
 
   stopPlayback() {
     for (const s of this.sources) {
       try {
         s.stop();
-      } catch {
-        /* already stopped */
-      }
+      } catch {}
     }
     this.sources.clear();
     if (this.ctx) this.nextTime = this.ctx.currentTime;
   }
 
-  /** LISTENING / THINKING / SPEAKING are derived from what is actually happening on the audio path. */
   tickState() {
     if (!this.live || this.muted || this.ended) return;
     const now = performance.now();
@@ -218,28 +220,21 @@ export class CallClient {
     try {
       this.node?.disconnect();
       this.node?.port && (this.node.port.onmessage = null);
-    } catch {
-      /* ignore */
-    }
+    } catch {}
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.wakeLock?.release?.().catch(() => {});
     this.wakeLock = null;
     try {
       if (this.ws && this.ws.readyState <= WebSocket.OPEN) this.ws.close();
-    } catch {
-      /* ignore */
-    }
-    // Let the last audio finish naturally before closing the context.
+    } catch {}
     setTimeout(() => this.ctx?.close().catch(() => {}), 400);
   }
 
   async acquireWakeLock() {
     try {
       this.wakeLock = await navigator.wakeLock?.request("screen");
-    } catch {
-      /* not supported / denied - harmless */
-    }
+    } catch {}
   }
 }
 

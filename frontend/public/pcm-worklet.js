@@ -1,8 +1,3 @@
-/**
- * Microphone capture worklet: downsamples to 16 kHz mono and emits 16-bit little-endian PCM
- * frames of ~100 ms (1600 samples) - the exact format the Gemini Live API expects.
- * Also reports an RMS level (used only for the on-screen "listening" pulse).
- */
 class PcmCapture extends AudioWorkletProcessor {
   constructor() {
     super();
