@@ -1,10 +1,6 @@
 import * as React from "react";
 
-const ThemeContext = React.createContext({
-  theme: "system",
-  resolvedTheme: "light",
-  setTheme: () => {},
-});
+import { ThemeContext } from "./theme-context";
 
 export function ThemeProvider({
   children,
@@ -73,14 +69,6 @@ export function ThemeProvider({
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme() {
-  const context = React.useContext(ThemeContext);
-  if (!context) {
-    throw new Error("useTheme must be used within a ThemeProvider");
-  }
-  return context;
 }
 
 export default ThemeProvider;

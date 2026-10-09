@@ -1,12 +1,5 @@
 import axios from "axios";
 
-/**
- * Production-ready Axios instance for Vistara AI.
- * - withCredentials: true sends HttpOnly auth cookies on every request
- * - Single-flight Auto Refresh: on 401, queues all concurrent requests and performs exactly 1 token refresh
- * - On unrecoverable 401: flushes queue with error and notifies AuthContext via 'auth:logout'
- */
-
 const BASE_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 
 export const apiClient = axios.create({
@@ -16,7 +9,6 @@ export const apiClient = axios.create({
   timeout: 30_000,
 });
 
-/* Single-flight Refresh Queue */
 let isRefreshing = false;
 let failedQueue = [];
 
@@ -31,7 +23,6 @@ const processQueue = (error) => {
   failedQueue = [];
 };
 
-/* Request Interceptor */
 apiClient.interceptors.request.use(
   (config) => {
     if (!config.headers["Content-Type"]) {
@@ -42,7 +33,6 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-/* Response Interceptor */
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {

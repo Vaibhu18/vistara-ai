@@ -34,7 +34,6 @@ const GroupLabel = ({ children, isMobile }) => (
   </div>
 );
 
-/* Collapsed rail items */
 const RailItem = ({ item, pathname, onNavigate }) => {
   const Icon = item.icon;
   const active = isItemActive(pathname, item);
@@ -65,7 +64,6 @@ const RailItem = ({ item, pathname, onNavigate }) => {
   );
 };
 
-/* Expanded sidebar items */
 const NavItem = ({ item, pathname, isMobile, onNavigate }) => {
   const Icon = item.icon;
   const active = isItemActive(pathname, item);
@@ -176,7 +174,6 @@ const Content = () => {
         </SidebarGroup>
       ))}
 
-      {/* Public Site Link */}
       <div className="pt-2 mt-auto border-t border-sidebar-border/60">
         <Link
           to="/properties"

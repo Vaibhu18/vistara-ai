@@ -49,7 +49,7 @@ export default function EmployeesPage() {
   const [f, setF] = useState({ search: "", isActive: "", page: 1 });
   const search = useDebounce(f.search);
   const [state, setState] = useState({ loading: true, error: null, data: null });
-  const [dialog, setDialog] = useState(null); // null | {} | employee
+  const [dialog, setDialog] = useState(null);
   const [toggling, setToggling] = useState(null);
 
   const load = useCallback(() => {

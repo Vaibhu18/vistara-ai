@@ -3,7 +3,6 @@ import { Section, KeyValue } from "./Drawer";
 import { CallStatusPill, Pill, TemperaturePill, formatDateTime, formatDuration } from "./index";
 import { cn } from "@/lib/utils";
 
-/** Chat-style transcript (staff only - customers never see this). */
 export function Transcript({ messages = [], customerName = "Customer" }) {
   if (!messages.length) return <p className="rounded-lg bg-muted px-3 py-4 text-center text-sm text-muted-foreground">No transcript was captured for this call.</p>;
   return (
@@ -18,7 +17,6 @@ export function Transcript({ messages = [], customerName = "Customer" }) {
   );
 }
 
-/** Summary + structured data + explainable score for one conversation. */
 export function ConversationDetails({ conversation: c, onRegenerate, regenerating }) {
   const name = c.leadId?.name || "Customer";
   const pending = c.status === "COMPLETED" && c.summaryStatus === "PENDING";

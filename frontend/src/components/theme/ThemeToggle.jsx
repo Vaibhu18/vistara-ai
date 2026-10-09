@@ -1,15 +1,15 @@
 import * as React from "react";
 import { Sun, Moon } from "lucide-react";
-import { useTheme } from "./ThemeProvider";
+import { useTheme } from "./theme-context";
 import { cn } from "@/lib/utils";
 
 export function ThemeToggle({ className = "" }) {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   if (!mounted) {
     return <div className="size-8 rounded-lg bg-muted/40 animate-pulse" />;

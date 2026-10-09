@@ -25,13 +25,11 @@ const EmployeesPage = lazy(() => import("@/pages/dashboard/EmployeesPage"));
 const ListingRequestsPage = lazy(() => import("@/pages/dashboard/ListingRequestsPage"));
 const ProfilePage = lazy(() => import("@/pages/dashboard/ProfilePage"));
 
-/** Route overview based on role (Builder gets dedicated builder analytics) */
 function RoleOverview() {
   const { isBuilder } = useAuth();
   return isBuilder ? <BuilderOverview /> : <DashboardOverview />;
 }
 
-/** Admin-only pages: employees and builders are sent back to the dashboard (the API enforces this too). */
 function AdminOnly({ children }) {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/dashboard" replace />;

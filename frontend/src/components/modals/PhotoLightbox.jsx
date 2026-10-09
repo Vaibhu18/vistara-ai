@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   IoClose,
@@ -9,38 +9,32 @@ import {
 
 export default function PhotoLightbox({ images = [], initialIndex = 0, open, onOpenChange, title = "Property Gallery" }) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [seen, setSeen] = useState({ open, initialIndex });
+  if (seen.open !== open || seen.initialIndex !== initialIndex) {
+    setSeen({ open, initialIndex });
+    if (open) setCurrentIndex(initialIndex);
+  }
+
+  const count = images.length;
+  const handlePrev = useCallback(() => setCurrentIndex((prev) => (prev > 0 ? prev - 1 : count - 1)), [count]);
+  const handleNext = useCallback(() => setCurrentIndex((prev) => (prev < count - 1 ? prev + 1 : 0)), [count]);
 
   useEffect(() => {
-    if (open) {
-      setCurrentIndex(initialIndex);
-    }
-  }, [open, initialIndex]);
-
-  useEffect(() => {
+    if (!open) return undefined;
     const handleKeyDown = (e) => {
-      if (!open) return;
       if (e.key === "ArrowLeft") handlePrev();
       if (e.key === "ArrowRight") handleNext();
       if (e.key === "Escape") onOpenChange(false);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, currentIndex, images.length]);
+  }, [open, handlePrev, handleNext, onOpenChange]);
 
-  if (!images.length) return null;
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
-  };
+  if (!count) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl w-[95vw] h-[90vh] p-0 border-0 bg-black/95 text-white flex flex-col overflow-hidden rounded-2xl shadow-2xl">
-        {/* Top Bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
           <div>
             <h4 className="text-sm font-semibold text-white tracking-wide">{title}</h4>
@@ -57,7 +51,6 @@ export default function PhotoLightbox({ images = [], initialIndex = 0, open, onO
           </button>
         </div>
 
-        {/* Central Display */}
         <div className="relative flex-1 flex items-center justify-center p-4 min-h-0 bg-black/60 select-none">
           <img
             src={images[currentIndex]}
@@ -65,7 +58,6 @@ export default function PhotoLightbox({ images = [], initialIndex = 0, open, onO
             className="max-h-full max-w-full object-contain rounded-lg shadow-2xl transition-opacity duration-200"
           />
 
-          {/* Left Arrow */}
           {images.length > 1 && (
             <button
               onClick={handlePrev}
@@ -76,7 +68,6 @@ export default function PhotoLightbox({ images = [], initialIndex = 0, open, onO
             </button>
           )}
 
-          {/* Right Arrow */}
           {images.length > 1 && (
             <button
               onClick={handleNext}
@@ -88,7 +79,6 @@ export default function PhotoLightbox({ images = [], initialIndex = 0, open, onO
           )}
         </div>
 
-        {/* Bottom Thumbnail Strip */}
         {images.length > 1 && (
           <div className="p-3 border-t border-white/10 flex items-center gap-2 overflow-x-auto shrink-0 bg-black/80">
             {images.map((img, idx) => (

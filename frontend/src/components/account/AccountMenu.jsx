@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/features/auth/authContext";
-import { useTheme } from "@/components/theme/ThemeProvider";
+import { useTheme } from "@/components/theme/theme-context";
 import { cn } from "@/lib/utils";
 
 const THEME_OPTIONS = [

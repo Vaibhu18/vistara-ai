@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useAsync } from "@/hooks/useAsync";
-import { IoSearch, IoPeopleOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
+import { IoSearch, IoPeopleOutline, IoShieldCheckmarkOutline, IoCallOutline, IoMailOutline, IoLogoWhatsapp } from "react-icons/io5";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/DashboardLayout";
 import Drawer, { Section, KeyValue } from "@/components/reusables/Drawer";
@@ -14,6 +14,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { leadService } from "@/services/lead.service";
 import { propertyService } from "@/services/property.service";
 import { userService } from "@/services/user.service";
+import { isDialable, mailUrl, telUrl, whatsappUrl } from "@/utils/contact";
 
 const GENDER = { Male: "Male", Female: "Female", Other: "Other", "Not Specified": "—" };
 const LANG = { mr: "मराठी", hi: "हिंदी", en: "English" };
@@ -31,6 +32,48 @@ function LeadDrawer({ leadId, onClose, onChanged, employees }) {
     >
       {lead && lead._id === leadId ? <LeadBody key={leadId} lead={lead} reload={one.reload} onChanged={onChanged} employees={employees} /> : one.error ? <ErrorState message="Couldn't open this lead." onRetry={one.reload} /> : <div className="h-40 animate-pulse rounded-lg bg-muted" />}
     </Drawer>
+  );
+}
+
+const ACTION = "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition focus-visible:ring-3 focus-visible:ring-ring/40";
+
+function ContactActions({ lead, staffName }) {
+  const dialable = isDialable(lead.phone);
+  const property = lead.propertyId?.siteName;
+  const greeting = `Hello ${lead.name?.split(" ")[0] || ""}, this is ${staffName || "the team"} from Vistara AI${property ? ` regarding ${property}` : ""}. Is this a good time to talk?`;
+  const off = "pointer-events-none border-border bg-muted text-muted-foreground opacity-60";
+  return (
+    <div className="grid grid-cols-3 gap-2" role="group" aria-label="Contact customer" data-testid="contact-actions">
+      <a
+        href={dialable ? whatsappUrl(lead.phone, greeting) : undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-disabled={!dialable}
+        data-testid="contact-whatsapp"
+        className={`${ACTION} ${dialable ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:text-emerald-400" : off}`}
+      >
+        <IoLogoWhatsapp className="size-5 shrink-0" /> <span className="hidden min-[420px]:inline">WhatsApp</span><span className="min-[420px]:hidden">Chat</span>
+      </a>
+      <a
+        href={dialable ? telUrl(lead.phone) : undefined}
+        aria-disabled={!dialable}
+        data-testid="contact-call"
+        className={`${ACTION} ${dialable ? "border-primary/25 bg-primary/5 text-foreground hover:bg-primary hover:text-primary-foreground" : off}`}
+      >
+        <IoCallOutline className="size-5 shrink-0" /> <span className="truncate">Call</span>
+      </a>
+      <a
+        href={lead.email ? mailUrl(lead.email, { subject: `Your enquiry about ${property || "our property"} — Vistara AI`, body: `Hello ${lead.name?.split(" ")[0] || ""},
+
+` }) : undefined}
+        aria-disabled={!lead.email}
+        title={lead.email ? undefined : "No email on this lead"}
+        data-testid="contact-email"
+        className={`${ACTION} ${lead.email ? "border-border bg-card hover:bg-muted" : off}`}
+      >
+        <IoMailOutline className="size-5 shrink-0" /> <span className="truncate">Email</span>
+      </a>
+    </div>
   );
 }
 
@@ -58,6 +101,8 @@ function LeadBody({ lead, reload, onChanged, employees }) {
   return (
         <div className="space-y-7">
           <div className="flex flex-wrap items-center gap-2"><LeadStatusPill status={lead.status} /><TemperaturePill temperature={lead.leadTemperature} score={lead.leadScore} /><CallStatusPill status={lead.aiCallStatus} /></div>
+
+          {!isBuilder && <ContactActions lead={lead} staffName={user.name} />}
 
           {isBuilder ? (
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs flex flex-wrap items-center justify-between gap-3">

@@ -44,7 +44,7 @@ export default function PropertiesPage() {
   const [params, setParams] = useSearchParams();
   const [searchText, setSearchText] = useState(() => params.get("search") || "");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [viewMode, setViewMode] = useState("grid"); // "grid" | "list"
+  const [viewMode, setViewMode] = useState("grid");
   const debounced = useDebounce(searchText);
 
   const page = Number(params.get("page") || 1);
@@ -92,7 +92,6 @@ export default function PropertiesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Top Banner / Breadcrumb & Title */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between border-b border-border pb-6">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
@@ -113,7 +112,6 @@ export default function PropertiesPage() {
         )}
       </div>
 
-      {/* Quick City Filters Bar */}
       <div className="mt-6 flex items-center justify-between gap-3 overflow-x-auto pb-2 border-b border-border/60">
         <div className="flex items-center gap-1.5 text-xs">
           <span className="text-muted-foreground font-semibold flex items-center gap-1 mr-1 shrink-0">
@@ -142,7 +140,6 @@ export default function PropertiesPage() {
           })}
         </div>
 
-        {/* View Toggle */}
         <div className="hidden sm:flex items-center gap-1 border border-border rounded-lg p-0.5 bg-secondary/50 shrink-0">
           <button
             type="button"
@@ -167,9 +164,7 @@ export default function PropertiesPage() {
         </div>
       </div>
 
-      {/* Main Grid: Desktop Left Sidebar + Right Results */}
       <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr] items-start">
-        {/* ===================== DESKTOP FILTER SIDEBAR ===================== */}
         <aside className="hidden lg:block space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sticky top-24">
           <div className="flex items-center justify-between border-b border-border pb-4">
             <div className="flex items-center gap-2">
@@ -192,7 +187,6 @@ export default function PropertiesPage() {
             )}
           </div>
 
-          {/* Search by Name */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-foreground">Search Project / Locality</label>
             <div className="relative">
@@ -215,7 +209,6 @@ export default function PropertiesPage() {
             </div>
           </div>
 
-          {/* Configuration Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-foreground">Flat Configuration</label>
             <div className="flex flex-wrap gap-1.5">
@@ -247,7 +240,6 @@ export default function PropertiesPage() {
             </div>
           </div>
 
-          {/* Budget Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-foreground">Maximum Budget</label>
             <select
@@ -263,7 +255,6 @@ export default function PropertiesPage() {
             </select>
           </div>
 
-          {/* Sort Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-foreground">Sort Results By</label>
             <select
@@ -279,7 +270,6 @@ export default function PropertiesPage() {
             </select>
           </div>
 
-          {/* Trust Assurances */}
           <div className="rounded-xl border border-border bg-secondary/50 p-3.5 space-y-1.5 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5 text-foreground font-semibold text-[11px]">
               <IoShieldCheckmarkOutline className="size-4 text-emerald-600" />
@@ -291,9 +281,7 @@ export default function PropertiesPage() {
           </div>
         </aside>
 
-        {/* ===================== RIGHT RESULTS CONTENT ===================== */}
         <div className="space-y-6">
-          {/* Top Controls on Mobile */}
           <div className="flex items-center justify-between gap-2 lg:hidden">
             <Button
               variant="outline"
@@ -324,10 +312,8 @@ export default function PropertiesPage() {
             </select>
           </div>
 
-          {/* Error State */}
           {error && <ErrorState message={error} onRetry={reload} />}
 
-          {/* Loading Skeletons */}
           {loading && !data && (
             <div className={viewMode === "grid" ? "grid gap-6 sm:grid-cols-2 xl:grid-cols-3" : "space-y-4"}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -336,7 +322,6 @@ export default function PropertiesPage() {
             </div>
           )}
 
-          {/* Empty State */}
           {data && data.properties?.length === 0 && (
             <div className="rounded-2xl border border-dashed border-border p-12 text-center space-y-4 bg-card">
               <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -354,7 +339,6 @@ export default function PropertiesPage() {
             </div>
           )}
 
-          {/* Properties Grid / List */}
           {data && data.properties?.length > 0 && (
             <div className={viewMode === "grid" ? "grid gap-6 sm:grid-cols-2 xl:grid-cols-3" : "space-y-4"}>
               {data.properties.map((p) => (
@@ -363,7 +347,6 @@ export default function PropertiesPage() {
             </div>
           )}
 
-          {/* Pagination */}
           {data && data.totalPages > 1 && (
             <div className="pt-6">
               <Pagination
@@ -376,7 +359,6 @@ export default function PropertiesPage() {
         </div>
       </div>
 
-      {/* ===================== MOBILE FILTERS DIALOG ===================== */}
       <Dialog open={mobileFilterOpen} onOpenChange={setMobileFilterOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md rounded-2xl p-6">
           <DialogHeader className="text-left border-b border-border pb-3">

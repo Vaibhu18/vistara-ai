@@ -26,7 +26,7 @@ import { dashboardService } from "@/services/dashboard.service";
 
 export default function BuilderOverview() {
   const { user } = useAuth();
-  const { data, loading, error, reload } = useAsync(
+  const { data, loading } = useAsync(
     () => dashboardService.getStats().then((r) => r.data.data),
     []
   );
@@ -34,7 +34,6 @@ export default function BuilderOverview() {
   const stats = data?.stats || {};
   const recentLeads = data?.recentLeads || [];
   const recentConversations = data?.recentConversations || [];
-  const leadsByTemp = data?.leadsByTemperature || {};
 
   return (
     <div className="space-y-6">
@@ -63,7 +62,6 @@ export default function BuilderOverview() {
         </Button>
       </div>
 
-      {/* Privacy Protection Notice Banner */}
       <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
@@ -83,7 +81,6 @@ export default function BuilderOverview() {
         </div>
       </div>
 
-      {/* KPI Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
@@ -150,9 +147,7 @@ export default function BuilderOverview() {
         </div>
       </div>
 
-      {/* Two Column Grid: Interested Customers & AI Voice Transcripts */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Recent Inquiries with Masked Contacts */}
         <div className="rounded-2xl border border-border bg-card p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
@@ -216,7 +211,6 @@ export default function BuilderOverview() {
           </div>
         </div>
 
-        {/* Recent AI Voice Conversations */}
         <div className="rounded-2xl border border-border bg-card p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-border/60 pb-3">

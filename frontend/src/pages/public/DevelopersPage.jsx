@@ -107,7 +107,6 @@ export default function DevelopersPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Page Header */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between border-b border-border pb-6">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
@@ -129,7 +128,6 @@ export default function DevelopersPage() {
         </Button>
       </div>
 
-      {/* Search Input */}
       <div className="mt-6 max-w-md">
         <div className="relative">
           <IoSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -142,7 +140,6 @@ export default function DevelopersPage() {
         </div>
       </div>
 
-      {/* Developers Grid */}
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((d) => (
           <div
@@ -208,7 +205,6 @@ export default function DevelopersPage() {
         </div>
       )}
 
-      {/* Developer CTA Box */}
       <section className="mt-16 rounded-3xl border border-border bg-gradient-to-br from-card via-secondary/30 to-card p-8 sm:p-12 shadow-sm text-center max-w-4xl mx-auto space-y-4">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-accent">
           <IoBusinessOutline className="size-4" /> For Real Estate Developers

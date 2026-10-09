@@ -8,17 +8,15 @@ import {
   IoCardOutline,
 } from "react-icons/io5";
 import { formatInr } from "@/components/reusables";
-import { useAssistant } from "@/components/voice/AssistantFlow";
+import { useAssistant } from "@/components/voice/assistantContext";
 import { cn } from "@/lib/utils";
 
-// Helper to normalize configuration types for quick-scan pill badges
 const formatConfigType = (type) => {
   if (!type) return "";
   const match = type.match(/^(\d+\.?\d*\s*(?:BHK|RK))/i);
   return match ? match[1].toUpperCase() : type;
 };
 
-// Helper to format bank partner into a clean, concise badge (e.g. "SBI Approved")
 const formatBankName = (bank) => {
   if (!bank) return "";
   if (/State Bank|SBI/i.test(bank)) return "SBI Approved";
@@ -35,7 +33,7 @@ const formatBankName = (bank) => {
   return `${short} Approved`;
 };
 
-export default function PropertyCard({ property: p, horizontal = false, className }) {
+export default function PropertyCard({ property: p, horizontal = false, showAi = true, className }) {
   const [broken, setBroken] = useState(false);
   const assistant = useAssistant();
 
@@ -59,7 +57,6 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
           className
         )}
       >
-        {/* Left Image Thumbnail */}
         <Link to={`/properties/${p._id}`} className="relative md:w-72 shrink-0 aspect-[16/10] md:aspect-auto overflow-hidden bg-slate-100 dark:bg-slate-800 block">
           {!broken ? (
             <img
@@ -78,7 +75,6 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
         </Link>
 
-        {/* Content Body */}
         <div className="flex flex-1 flex-col p-5 justify-between">
           <div>
             <div className="flex items-start justify-between gap-3">
@@ -134,7 +130,7 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
               )}
             </div>
             <div className="flex items-center gap-2">
-              {p.status !== "SOLD_OUT" && (
+              {showAi && p.status !== "SOLD_OUT" && (
                 <button
                   type="button"
                   onClick={handleTalkToAi}
@@ -170,7 +166,6 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
         className
       )}
     >
-      {/* Image Thumbnail Container */}
       <Link to={`/properties/${p._id}`} className="relative aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-800 block">
         {!broken ? (
           <img
@@ -187,10 +182,8 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
           </div>
         )}
 
-        {/* Elegant Vignette Gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
 
-        {/* Units / Sold Out Badge */}
         {(p.status === "SOLD_OUT" || p.availableUnits > 0) && (
           <div className="absolute bottom-2.5 right-3 flex items-center text-white pointer-events-none text-[11px]">
             {p.status === "SOLD_OUT" ? (
@@ -207,7 +200,6 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
         )}
       </Link>
 
-      {/* Content Body */}
       <div className="flex flex-1 flex-col p-5">
         <Link to={`/properties/${p._id}`} className="block">
           <h3 className="text-lg font-bold leading-snug tracking-tight text-slate-900 dark:text-white transition-colors group-hover:text-primary line-clamp-1">
@@ -222,7 +214,6 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
           </p>
         </Link>
 
-        {/* Configuration Pills: Modern & Clean */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5 min-h-[26px]">
           {displayedConfigs.length > 0 ? (
             <>
@@ -245,7 +236,6 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
           )}
         </div>
 
-        {/* Price & Action Section */}
         <div className="mt-auto pt-4 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-end justify-between gap-2">
             <div>
@@ -269,9 +259,8 @@ export default function PropertyCard({ property: p, horizontal = false, classNam
             )}
           </div>
 
-          {/* Action Row: Harmonious & Premium */}
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {p.status !== "SOLD_OUT" ? (
+          <div className={cn("mt-4 grid gap-2", showAi || p.status === "SOLD_OUT" ? "grid-cols-2" : "grid-cols-1")}>
+            {!showAi && p.status !== "SOLD_OUT" ? null : p.status !== "SOLD_OUT" ? (
               <button
                 type="button"
                 onClick={handleTalkToAi}

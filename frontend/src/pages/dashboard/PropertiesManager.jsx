@@ -34,7 +34,7 @@ const tags = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
 function ConfigurationManager({ propertyId, initial, onChange }) {
   const { isAdmin } = useAuth();
   const [list, setList] = useState(initial || []);
-  const [editing, setEditing] = useState(null); // null | {} | config
+  const [editing, setEditing] = useState(null);
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(cfgSchema) });
   useEffect(() => { reset(editing && editing._id ? { ...editing, price: editing.price } : { type: "", area: "", carpetArea: "", price: "", totalUnits: 1, availableUnits: 1, facing: "", description: "" }); }, [editing, reset]);
 
@@ -131,7 +131,7 @@ export default function PropertiesManager() {
   const [f, setF] = useState({ search: "", status: "", page: 1 });
   const search = useDebounce(f.search);
   const [state, setState] = useState({ loading: true, error: null, data: null });
-  const [drawer, setDrawer] = useState(null); // null | {} | property
+  const [drawer, setDrawer] = useState(null);
 
   const load = useCallback(() => {
     propertyService.getProperties({ page: f.page, limit: 10, search: search || undefined, status: f.status || undefined })

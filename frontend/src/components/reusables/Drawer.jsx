@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { IoClose } from "react-icons/io5";
 import { cn } from "@/lib/utils";
 
-/** Right-hand slide-over panel (Esc / overlay click to close, locks body scroll). */
 export default function Drawer({ open, onClose, title, subtitle, children, width = "max-w-xl", footer }) {
   useEffect(() => {
     if (!open) return undefined;

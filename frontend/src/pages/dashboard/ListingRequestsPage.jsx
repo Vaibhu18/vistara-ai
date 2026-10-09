@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useAsync } from "@/hooks/useAsync";
 import { useDebounce } from "@/hooks/useDebounce";
 import { toast } from "sonner";
@@ -60,11 +60,9 @@ export default function ListingRequestsPage() {
   const [rejectDialogReq, setRejectDialogReq] = useState(null);
   const [credentialsResult, setCredentialsResult] = useState(null);
 
-  // Form states for approval
   const [customPassword, setCustomPassword] = useState("");
   const [isApproving, setIsApproving] = useState(false);
 
-  // Form states for rejection
   const [rejectReason, setRejectReason] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
 
@@ -148,7 +146,6 @@ export default function ListingRequestsPage() {
         }
       />
 
-      {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-xs">
         <div className="relative min-w-[220px] flex-1">
           <IoSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -172,7 +169,6 @@ export default function ListingRequestsPage() {
         />
       </div>
 
-      {/* Requests Table */}
       {loading && !data ? (
         <div className="h-64 animate-pulse rounded-xl bg-muted" />
       ) : requests.length === 0 ? (
@@ -290,7 +286,6 @@ export default function ListingRequestsPage() {
         />
       )}
 
-      {/* Details Drawer */}
       <Drawer
         open={!!selectedReq}
         onClose={() => setSelectedReq(null)}
@@ -391,7 +386,6 @@ export default function ListingRequestsPage() {
         )}
       </Drawer>
 
-      {/* Approve & Generate Credentials Dialog */}
       <Dialog open={!!approveDialogReq} onOpenChange={(open) => !open && setApproveDialogReq(null)}>
         <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border-border">
           <DialogHeader className="text-left space-y-1.5">
@@ -493,7 +487,6 @@ export default function ListingRequestsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Reject Request Dialog */}
       <Dialog open={!!rejectDialogReq} onOpenChange={(open) => !open && setRejectDialogReq(null)}>
         <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border-border">
           <DialogHeader className="text-left space-y-1.5">

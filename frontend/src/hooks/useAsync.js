@@ -1,13 +1,5 @@
 import { useEffect, useEffectEvent, useState, useCallback } from "react";
 
-/**
- * Data fetching without "setState inside an effect":
- * state is only written from the promise callbacks, and `loading` is derived by comparing the
- * request key (deps + reload counter) with the key of the data we hold. Previous data stays visible
- * while a refetch is in flight (no table flicker).
- *
- *   const { data, error, loading, reload } = useAsync(() => api.get(...).then((r) => r.data.data), [filters]);
- */
 export function useAsync(fn, deps, { enabled = true } = {}) {
   const [tick, setTick] = useState(0);
   const [res, setRes] = useState({ key: null, data: null, error: null });

@@ -26,7 +26,6 @@ export function FieldShell({ label, error, hint, required, htmlFor, children, cl
   );
 }
 
-/** Works with react-hook-form: <TextField label="Name" error={errors.name?.message} {...register("name")} /> */
 export function TextField({ label, error, hint, required, className, id, ...props }) {
   const autoId = useId();
   const fid = id || props.name || autoId;
@@ -68,7 +67,6 @@ export function SelectField({ label, error, hint, required, className, id, optio
   );
 }
 
-/** Compact select used in filter bars (no label). */
 export function FilterSelect({ className, options = [], placeholder, ...props }) {
   return (
     <select

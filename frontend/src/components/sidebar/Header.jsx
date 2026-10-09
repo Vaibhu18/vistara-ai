@@ -57,7 +57,7 @@ const Header = () => {
         <div className="flex min-w-0 flex-col leading-tight">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[15px] font-extrabold tracking-tight text-sidebar-strong">
-              Vistara<span className="text-primary font-bold">.ai</span>
+              Vistara <span className="text-primary font-bold">AI</span>
             </span>
           </div>
           <span className="truncate text-[11px] font-medium text-sidebar-muted">

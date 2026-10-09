@@ -43,7 +43,6 @@ const TopBar = () => {
 
   return (
     <header className="sticky top-0 z-20 flex h-13 w-full items-center justify-between border-b border-border bg-background/90 px-3 sm:px-5 backdrop-blur-md select-none transition-colors">
-      {/* ── LEFT: Dynamic Breadcrumb or Greeting ── */}
       <div className="flex items-center gap-2.5 min-w-0 mr-2">
         <button
           type="button"
@@ -96,9 +95,7 @@ const TopBar = () => {
         )}
       </div>
 
-      {/* ── RIGHT: Status, Date, Theme, User Profile ── */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-        {/* Gemini Engine Active Pill */}
         <div className="hidden lg:flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
           <span className="relative flex size-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -107,16 +104,13 @@ const TopBar = () => {
           <span>Gemini AI Voice Active</span>
         </div>
 
-        {/* Date Pill */}
         <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-muted/40 border border-border/60 text-xs font-medium text-muted-foreground">
           <Calendar className="size-3.5 text-muted-foreground" />
           <span className="text-[11px] tabular-nums">{currentDate}</span>
         </div>
 
-        {/* Theme Toggle */}
         <ThemeToggle />
 
-        {/* User Account Trigger */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button

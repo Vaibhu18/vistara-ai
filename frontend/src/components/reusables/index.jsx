@@ -57,7 +57,7 @@ const TONES = {
   green: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25",
   amber: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25",
   red: "bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/25",
-  violet: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/25",
+  violet: "bg-accent/10 text-accent dark:text-accent border border-accent/25",
 };
 
 export function Pill({ tone = "neutral", className, children }) {

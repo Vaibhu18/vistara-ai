@@ -1,4 +1,3 @@
-import * as React from "react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { IoCheckmark, IoChevronForward } from "react-icons/io5";
 import { cn } from "@/lib/utils";

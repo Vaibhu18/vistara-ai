@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { IoClose } from "react-icons/io5";
 import { cn } from "@/lib/utils";

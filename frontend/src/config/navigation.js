@@ -6,14 +6,6 @@ import {
   UserPlus,
   UserCog,
 } from "lucide-react";
-import {
-  IoGridOutline,
-  IoBusinessOutline,
-  IoPeopleOutline,
-  IoCallOutline,
-  IoPersonAddOutline,
-  IoPersonCircleOutline,
-} from "react-icons/io5";
 
 export const NAVIGATIONS = [
   {
@@ -24,7 +16,6 @@ export const NAVIGATIONS = [
         title: "Overview",
         path: "/dashboard",
         icon: LayoutDashboard,
-        reactIcon: IoGridOutline,
         end: true,
       },
     ],
@@ -36,7 +27,6 @@ export const NAVIGATIONS = [
         title: "Properties",
         path: "/dashboard/properties",
         icon: Building2,
-        reactIcon: IoBusinessOutline,
       },
     ],
   },
@@ -47,13 +37,11 @@ export const NAVIGATIONS = [
         title: "Customer Leads",
         path: "/dashboard/leads",
         icon: Users,
-        reactIcon: IoPeopleOutline,
       },
       {
         title: "AI Voice Calls",
         path: "/dashboard/conversations",
         icon: PhoneCall,
-        reactIcon: IoCallOutline,
       },
     ],
   },
@@ -64,38 +52,22 @@ export const NAVIGATIONS = [
         title: "Listing Requests",
         path: "/dashboard/listing-requests",
         icon: UserPlus,
-        reactIcon: IoBusinessOutline,
         adminOnly: true,
       },
       {
         title: "Employees",
         path: "/dashboard/employees",
         icon: UserPlus,
-        reactIcon: IoPersonAddOutline,
         adminOnly: true,
       },
       {
         title: "My Profile",
         path: "/dashboard/profile",
         icon: UserCog,
-        reactIcon: IoPersonCircleOutline,
       },
     ],
   },
 ];
-
-// Flat list for backwards compatibility
-export const NAVIGATION = [
-  { title: "Overview", path: "/dashboard", icon: IoGridOutline, end: true },
-  { title: "Properties", path: "/dashboard/properties", icon: IoBusinessOutline },
-  { title: "Leads", path: "/dashboard/leads", icon: IoPeopleOutline },
-  { title: "AI calls", path: "/dashboard/conversations", icon: IoCallOutline },
-  { title: "Employees", path: "/dashboard/employees", icon: IoPersonAddOutline, adminOnly: true },
-  { title: "My profile", path: "/dashboard/profile", icon: IoPersonCircleOutline },
-];
-
-export const getVisibleChildren = (item) =>
-  (item.children || []).filter((child) => !child.hidden);
 
 export const isPathActive = (pathname, path) =>
   Boolean(path) && (pathname === path || (path !== "/dashboard" && pathname.startsWith(path + "/")));

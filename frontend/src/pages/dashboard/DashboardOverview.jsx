@@ -84,7 +84,7 @@ export default function DashboardOverview() {
       o.value === "CONVERTED"
         ? "bg-emerald-500"
         : o.value === "SITE_VISIT"
-          ? "bg-cyan-500"
+          ? "bg-accent"
           : o.value === "NEW"
             ? "bg-primary"
             : undefined,
@@ -111,7 +111,6 @@ export default function DashboardOverview() {
         }
       />
 
-      {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
         {isAdmin ? (
           <>
@@ -178,7 +177,6 @@ export default function DashboardOverview() {
         )}
       </div>
 
-      {/* Secondary Metrics Strip */}
       <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3">
         <KpiCard
           label="Site Visits Booked"
@@ -203,7 +201,6 @@ export default function DashboardOverview() {
         />
       </div>
 
-      {/* Performance Analytics Grid */}
       <div className="grid gap-5 lg:grid-cols-3">
         <DashCard
           title="Lead Pipeline"
@@ -230,7 +227,7 @@ export default function DashboardOverview() {
             total={totalCalls}
             rows={[
               { label: "Customer Inbound Call", value: callOutcomes.inbound, color: "bg-primary" },
-              { label: "AI Outbound Callback", value: callOutcomes.outbound, color: "bg-cyan-500" },
+              { label: "AI Outbound Callback", value: callOutcomes.outbound, color: "bg-accent" },
               { label: "Declined Call", value: callOutcomes.declined, color: "bg-amber-500" },
               { label: "Missed / No Answer", value: callOutcomes.missed, color: "bg-muted-foreground/50" },
             ]}
@@ -238,9 +235,7 @@ export default function DashboardOverview() {
         </DashCard>
       </div>
 
-      {/* Recent Activity Section */}
       <div className="grid gap-5 lg:grid-cols-2">
-        {/* Recent Leads */}
         <DashCard
           title="Recent Customer Leads"
           subtitle="Inquiries from verified residential projects"
@@ -274,7 +269,6 @@ export default function DashboardOverview() {
           </ul>
         </DashCard>
 
-        {/* Recent AI Voice Calls */}
         <DashCard
           title="Recent Voice Conversations"
           subtitle="Transcripts scored by Gemini AI"
@@ -290,7 +284,7 @@ export default function DashboardOverview() {
                 className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-muted/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold text-xs ring-1 ring-cyan-500/20">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent dark:text-accent font-bold text-xs ring-1 ring-accent/20">
                     <Sparkles className="size-4" />
                   </span>
                   <div className="min-w-0">

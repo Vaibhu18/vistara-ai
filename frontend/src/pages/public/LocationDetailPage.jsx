@@ -8,7 +8,7 @@ import {
   IoChevronForward,
   IoHomeOutline,
 } from "react-icons/io5";
-import { LOCATIONS_DATA } from "./LocationsPage";
+import { LOCATIONS_DATA } from "@/config/locations";
 import PropertyCard, { PropertyCardSkeleton } from "@/components/reusables/PropertyCard";
 import { propertyService } from "@/services/property.service";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,6 @@ export default function LocationDetailPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-10">
-      {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Link to="/" className="hover:text-foreground">Home</Link>
         <IoChevronForward className="size-3" />
@@ -40,7 +39,6 @@ export default function LocationDetailPage() {
         <span className="text-foreground truncate">{location.name}</span>
       </div>
 
-      {/* Hero Banner */}
       <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
         <div className="aspect-[21/9] sm:aspect-[24/9] w-full bg-muted relative overflow-hidden">
           <img src={location.image} alt={location.name} className="size-full object-cover" />
@@ -56,7 +54,6 @@ export default function LocationDetailPage() {
           </div>
         </div>
 
-        {/* Quick Facts Grid */}
         <div className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4 border-t border-border bg-card text-xs">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Average Price</span>
@@ -77,7 +74,6 @@ export default function LocationDetailPage() {
         </div>
       </div>
 
-      {/* Narrative & Infrastructure */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
           <h2 className="text-xl font-bold tracking-tight text-foreground">Overview &amp; Demographics</h2>
@@ -112,7 +108,6 @@ export default function LocationDetailPage() {
         </div>
       </div>
 
-      {/* Available Projects in this City */}
       <div className="space-y-6 pt-4">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div>

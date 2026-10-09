@@ -52,7 +52,6 @@ export default function ContactPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
-      {/* Page Title */}
       <div className="max-w-2xl border-b border-border pb-6">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
           <IoMailOutline className="size-3.5" /> Direct Support &amp; Regional Offices
@@ -66,7 +65,6 @@ export default function ContactPage() {
       </div>
 
       <div className="grid gap-12 lg:grid-cols-12 items-start">
-        {/* Left Column: Contact Form */}
         <div className="lg:col-span-7 rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
           {!submitted ? (
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -143,9 +141,7 @@ export default function ContactPage() {
           )}
         </div>
 
-        {/* Right Column: Office Locations & Channels */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Pune HQ */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-3">
             <div className="flex items-center gap-2 text-foreground font-bold text-sm">
               <IoBusinessOutline className="size-4 text-accent" />
@@ -166,7 +162,6 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Baramati Regional Office */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-3">
             <div className="flex items-center gap-2 text-foreground font-bold text-sm">
               <IoLocationOutline className="size-4 text-accent" />
@@ -183,7 +178,6 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Business Hours */}
           <div className="rounded-2xl border border-border bg-secondary/50 p-5 space-y-2 text-xs">
             <div className="flex items-center gap-2 text-foreground font-bold">
               <IoTimeOutline className="size-4 text-accent" />
