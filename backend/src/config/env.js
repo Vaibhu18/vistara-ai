@@ -80,6 +80,7 @@ const ENV = Object.freeze({
   TRUST_PROXY: process.env.TRUST_PROXY || (isProd ? "1" : "0"),
 
   CLIENT_URLS: clientUrls.length ? clientUrls : ["http://localhost:5173", "http://127.0.0.1:5173"],
+  API_URL: (process.env.API_URL || "").trim(),
 
   MONGO_URI: isProd
     ? secret("MONGO_URI", "")

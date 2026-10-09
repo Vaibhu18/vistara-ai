@@ -5,15 +5,16 @@ import connectDB from "./config/db.js";
 import mongoose from "mongoose";
 import { initLiveGateway } from "./services/voice/liveGateway.js";
 import { sweepStaleCalls } from "./services/voice/callService.js";
-
+import job from "./config/cron.js";
 const server = http.createServer(app);
 const gateway = initLiveGateway(server);
 
 async function startServer() {
   try {
     await connectDB();
-    sweepStaleCalls().then((r) => (r.initiated || r.ringing || r.inProgress) && console.log("[sweeper] closed stale calls:", r)).catch(() => {});
-    setInterval(() => sweepStaleCalls().catch(() => {}), 5 * 60 * 1000).unref();
+    job.start();
+    sweepStaleCalls().then((r) => (r.initiated || r.ringing || r.inProgress) && console.log("[sweeper] closed stale calls:", r)).catch(() => { });
+    setInterval(() => sweepStaleCalls().catch(() => { }), 5 * 60 * 1000).unref();
 
     server.listen(ENV.PORT, () => {
       console.log(`🚀 [${ENV.WEB_NAME}] API listening on port ${ENV.PORT} (${ENV.NODE_ENV})`);
@@ -32,6 +33,7 @@ async function shutdown(signal) {
   shuttingDown = true;
   console.log(`${signal} received - finishing active calls...`);
   try {
+    job.stop();
     await gateway.closeAll();
     await new Promise((resolve) => server.close(resolve));
     await mongoose.disconnect();
