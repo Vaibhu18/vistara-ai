@@ -4,11 +4,6 @@ const DEDUPE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 const blank = (v) => v === undefined || v === null || String(v).trim() === "";
 
-/**
- * Create a lead from customer-supplied details, or re-use the existing one when the same person
- * (same phone number + same property) already enquired recently. Prevents duplicate leads when a
- * customer submits the enquiry form and then also asks for an AI call.
- */
 export async function upsertLeadFromCustomer(data, { source = "WEBSITE_INQUIRY" } = {}) {
   const existing = await Lead.findOne({
     propertyId: data.propertyId,
@@ -17,7 +12,6 @@ export async function upsertLeadFromCustomer(data, { source = "WEBSITE_INQUIRY" 
   }).sort({ createdAt: -1 });
 
   if (existing) {
-    // Fill gaps / refresh with the newest customer-provided details without clobbering good data.
     const assignIfProvided = (field, value, { overwrite = true } = {}) => {
       if (blank(value) || value === "Not Specified" || value === "Not Disclosed") return;
       if (overwrite || blank(existing[field]) || existing[field] === "Not Specified" || existing[field] === "Not Disclosed") {

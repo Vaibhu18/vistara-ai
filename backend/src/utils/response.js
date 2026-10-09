@@ -1,4 +1,3 @@
-// Send standard success response
 export const successResponse = (
   res,
   statusCode = 200,
@@ -12,7 +11,6 @@ export const successResponse = (
   });
 };
 
-// Send standard error response
 export const errorResponse = (
   res,
   statusCode = 500,

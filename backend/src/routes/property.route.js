@@ -12,12 +12,10 @@ import {
 const router = Router();
 const staff = [authenticate, authorize("ADMIN", "EMPLOYEE")];
 
-// Public: browse
 router.get("/", optionalAuthenticate, validateQuery(propertyListQuery), getAllProperties);
 router.get("/:id", validateIdParams("id"), optionalAuthenticate, getPropertyById);
 router.get("/:id/configurations", validateIdParams("id"), optionalAuthenticate, getConfigurations);
 
-// Staff: manage
 router.post("/", ...staff, validateRequestBody(), validateSchema(propertySchema), createProperty);
 router.put("/:id", ...staff, validateIdParams("id"), validateRequestBody(), validateSchema(propertyUpdateSchema), updateProperty);
 router.delete("/:id", authenticate, authorize("ADMIN"), validateIdParams("id"), deleteProperty);

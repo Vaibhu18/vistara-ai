@@ -53,7 +53,6 @@ const userSchema = new mongoose.Schema(
       default: true,
       index: true,
     },
-    // SHA-256 hash of the current refresh token (never the token itself).
     refreshToken: {
       type: String,
       select: false,

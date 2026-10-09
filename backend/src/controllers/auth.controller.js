@@ -4,7 +4,6 @@ import { createAccessToken, createRefreshToken, verifyRefreshToken, hashToken } 
 import { validatePassword } from "../utils/bcrypt.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 
-// A valid bcrypt hash used to burn the same time when the email does not exist (prevents user enumeration by timing).
 const DUMMY_HASH = "$2a$10$CwTycUXWue0Thq9StjUM0uJ8.mXG0LpGaHbXyqWm0cj4Kz8nY5nHe";
 
 const publicUser = (user) => ({
@@ -36,7 +35,6 @@ export async function loginUser(req, res) {
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) return errorResponse(res, 401, "INVALID_CREDENTIALS", "Invalid email or password.");
-    // Only reveal "deactivated" after the password was proven correct.
     if (user.isActive === false) return errorResponse(res, 403, "ACCOUNT_DEACTIVATED", "Your account has been deactivated.");
 
     await issueSession(res, user);
@@ -75,9 +73,7 @@ export async function refreshAccessToken(req, res) {
 export async function logoutUser(req, res) {
   try {
     if (req.user?._id) await User.updateOne({ _id: req.user._id }, { $unset: { refreshToken: 1 } });
-  } catch {
-    /* still clear cookies */
-  }
+  } catch {}
   clearAuthCookies(res);
   return successResponse(res, 200, "Logged out successfully.");
 }
@@ -110,9 +106,9 @@ export async function changePassword(req, res) {
     if (currentPassword === newPassword) {
       return errorResponse(res, 400, "PASSWORD_UNCHANGED", "New password must be different from the current password.");
     }
-    user.password = newPassword; // hashed by the model's pre-save hook
+    user.password = newPassword;
     await user.save();
-    await issueSession(res, user); // rotates refresh token, signs out other devices
+    await issueSession(res, user);
     return successResponse(res, 200, "Password changed successfully.");
   } catch (error) {
     console.error("Change password error:", error?.message);

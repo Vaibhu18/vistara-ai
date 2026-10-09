@@ -1,14 +1,9 @@
-/** "₹42,00,000" style display (Indian digit grouping). */
 export function formatInr(amount) {
   const n = Number(amount);
   if (!Number.isFinite(n)) return "";
   return `₹${Math.round(n).toLocaleString("en-IN")}`;
 }
 
-/**
- * Human friendly spoken form used inside the AI's verified context so it says
- * "forty two lakh" rather than reading out digits: 4200000 -> "42 lakh", 25000000 -> "2.5 crore".
- */
 export function spokenInr(amount) {
   const n = Number(amount);
   if (!Number.isFinite(n) || n <= 0) return "";

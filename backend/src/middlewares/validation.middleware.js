@@ -17,7 +17,6 @@ function firstMessage(error) {
   const issue = error?.issues?.[0];
   if (!issue) return "Invalid request data.";
   const path = issue.path?.length ? `${issue.path.join(".")}: ` : "";
-  // Prefer clean user-facing messages for our own custom messages; include field path otherwise.
   return issue.code === "custom" || issue.message?.endsWith(".") ? issue.message : `${path}${issue.message}`;
 }
 
@@ -28,10 +27,6 @@ export const validateSchema = (schema) => (req, res, next) => {
   return next();
 };
 
-/**
- * Validate + coerce query-string params. Anything not declared in the schema is dropped, and
- * operator payloads such as ?status[$ne]=NEW are rejected because the schema expects primitives.
- */
 export const validateQuery = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.query);
   if (!result.success) return errorResponse(res, 400, "VALIDATION_ERROR", firstMessage(result.error));

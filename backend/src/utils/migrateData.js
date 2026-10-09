@@ -7,7 +7,6 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
-// Use Google DNS to avoid local SRV DNS resolution issues on Windows
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const LOCAL_URI = process.env.LOCAL_MONGO_URI || "mongodb://127.0.0.1:27017/vistara_ai";
@@ -38,7 +37,6 @@ async function migrate() {
     }).asPromise();
     console.log("✅ Connected to Atlas MongoDB successfully.");
 
-    // Get list of collections from local database
     const localCollections = await localConn.db.listCollections().toArray();
     console.log(`\n📦 Found ${localCollections.length} collection(s) in local database:`, localCollections.map(c => c.name));
 
@@ -49,7 +47,6 @@ async function migrate() {
 
     for (const colInfo of localCollections) {
       const colName = colInfo.name;
-      // Skip system collections if any
       if (colName.startsWith("system.")) continue;
 
       const localCol = localConn.db.collection(colName);
@@ -60,7 +57,6 @@ async function migrate() {
 
       if (docs.length === 0) continue;
 
-      // Migrate using bulkWrite or replaceOne with upsert to prevent duplicates
       const ops = docs.map((doc) => ({
         replaceOne: {
           filter: { _id: doc._id },

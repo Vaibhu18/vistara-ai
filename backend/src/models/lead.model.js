@@ -21,7 +21,6 @@ const leadSchema = new mongoose.Schema(
     phone: { type: String, required: [true, "Phone number is required."], trim: true, index: true },
     gender: { type: String, enum: GENDERS, default: "Not Specified" },
     language: { type: String, enum: LANGUAGES, default: "mr" },
-    // Intentionally no fabricated default: empty means "customer has not told us yet".
     configuration: { type: String, trim: true, default: "" },
     budget: { type: String, trim: true, default: "" },
     purpose: { type: String, enum: PURPOSES, default: "Not Disclosed" },
@@ -29,7 +28,6 @@ const leadSchema = new mongoose.Schema(
     message: { type: String, trim: true, default: "" },
     source: { type: String, enum: LEAD_SOURCES, default: "WEBSITE_INQUIRY" },
     status: { type: String, enum: { values: LEAD_STATUSES, message: "'{VALUE}' is not a valid lead status." }, default: "NEW", index: true },
-    // null until the AI has actually scored the lead (no fake/placeholder analytics).
     leadScore: { type: Number, min: 0, max: 100, default: null, index: true },
     scoreReasons: { type: [String], default: [] },
     leadTemperature: { type: String, enum: [...LEAD_TEMPERATURES, null], default: null, index: true },

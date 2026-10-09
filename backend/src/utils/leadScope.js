@@ -1,22 +1,12 @@
 import mongoose from "mongoose";
 import Property from "../models/property.model.js";
 
-/**
- * Get all property IDs owned by or assigned to a builder user.
- */
 export async function getBuilderPropertyIds(userId) {
   if (!userId) return [];
   const uId = new mongoose.Types.ObjectId(String(userId));
   return Property.find({ $or: [{ builder: uId }, { createdBy: uId }] }).distinct("_id");
 }
 
-/**
- * Which leads may this user see?
- *  - ADMIN: everything
- *  - BUILDER: leads for properties owned by or associated with this builder
- *  - EMPLOYEE: leads assigned to them, plus the unassigned pool
- * Returned as a Mongo filter fragment that can be safely combined with `$and`.
- */
 export async function leadScopeFilter(user) {
   if (!user || user.role === "ADMIN") return {};
 
@@ -29,9 +19,6 @@ export async function leadScopeFilter(user) {
   return { $or: [{ assignedEmployee: id }, { assignedEmployee: null }] };
 }
 
-/**
- * Determine if a user can access a specific lead record.
- */
 export async function canAccessLead(user, lead) {
   if (!user || !lead) return false;
   if (user.role === "ADMIN") return true;

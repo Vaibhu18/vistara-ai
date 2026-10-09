@@ -23,7 +23,6 @@ import {
 const router = Router();
 const adminOnly = [authenticate, authorize("ADMIN")];
 
-// Public: Submit listing request
 router.post(
   "/",
   validateRequestBody(),
@@ -31,7 +30,6 @@ router.post(
   createListingRequest
 );
 
-// Admin: View all listing requests
 router.get(
   "/",
   ...adminOnly,
@@ -39,7 +37,6 @@ router.get(
   getAllListingRequests
 );
 
-// Admin: Get single listing request details
 router.get(
   "/:id",
   ...adminOnly,
@@ -47,7 +44,6 @@ router.get(
   getListingRequestById
 );
 
-// Admin: Approve listing request & generate credentials
 router.post(
   "/:id/approve",
   ...adminOnly,
@@ -57,7 +53,6 @@ router.post(
   approveListingRequest
 );
 
-// Admin: Reject listing request
 router.post(
   "/:id/reject",
   ...adminOnly,

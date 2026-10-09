@@ -7,10 +7,9 @@ import { safeRegex } from "../utils/regex.js";
 import { analyzeAndStoreConversation } from "../ai/conversationAnalysis.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 
-/** Ids of leads the caller may see. Employees & Builders only ever see conversations of leads they may access. */
 async function visibleLeadIds(user) {
   const scope = await leadScopeFilter(user);
-  if (Object.keys(scope).length === 0) return null; // admin: no restriction
+  if (Object.keys(scope).length === 0) return null;
   return Lead.find(scope).distinct("_id");
 }
 
@@ -47,7 +46,7 @@ export async function getAllConversations(req, res) {
     const [totalCount, conversations] = await Promise.all([
       Conversation.countDocuments(filter),
       Conversation.find(filter)
-        .select("-messages") // list view does not need full transcripts
+        .select("-messages")
         .populate("leadId", "name phone email gender language configuration status leadScore leadTemperature")
         .populate("propertyId", "siteName city address")
         .sort({ createdAt: -1 })
@@ -84,12 +83,11 @@ export async function getConversationById(req, res) {
   }
 }
 
-/** Re-run the AI summary + lead scoring (e.g. if the automatic run failed). */
 export async function regenerateSummary(req, res) {
   try {
     const conversation = await Conversation.findById(req.params.id).lean();
     const lead = conversation && (await Lead.findById(conversation.leadId).lean());
-    if (!conversation || !canAccessLead(req.user, lead)) {
+    if (!conversation || !(await canAccessLead(req.user, lead))) {
       return errorResponse(res, 404, "CONVERSATION_NOT_FOUND", "Conversation not found.");
     }
     if (!["COMPLETED"].includes(conversation.status)) {

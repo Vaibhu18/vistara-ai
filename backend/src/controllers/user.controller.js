@@ -29,7 +29,6 @@ export async function getAllEmployees(req, res) {
       User.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     ]);
 
-    // How many leads each listed employee currently owns (real numbers only)
     const counts = await Lead.aggregate([
       { $match: { assignedEmployee: { $in: employees.map((e) => e._id) } } },
       { $group: { _id: "$assignedEmployee", count: { $sum: 1 } } },
@@ -48,7 +47,6 @@ export async function getAllEmployees(req, res) {
   }
 }
 
-/** Lightweight list of active employees for assignment dropdowns. */
 export async function getAssignableEmployees(req, res) {
   try {
     const employees = await User.find({ role: "EMPLOYEE", isActive: true }).select("name email").sort({ name: 1 }).lean();
@@ -79,7 +77,7 @@ export async function toggleEmployeeStatus(req, res) {
     if (!employee) return errorResponse(res, 404, "USER_NOT_FOUND", "Employee not found.");
 
     employee.isActive = !employee.isActive;
-    if (!employee.isActive) employee.refreshToken = undefined; // kill their session immediately
+    if (!employee.isActive) employee.refreshToken = undefined;
     await employee.save();
 
     return successResponse(res, 200, `Employee ${employee.isActive ? "activated" : "deactivated"}.`, { employee: view(employee) });
@@ -98,7 +96,7 @@ export async function updateEmployee(req, res) {
     if (phone !== undefined) employee.phone = phone;
     if (password) {
       employee.password = password;
-      employee.refreshToken = undefined; // force re-login with the new password
+      employee.refreshToken = undefined;
     }
     await employee.save();
 

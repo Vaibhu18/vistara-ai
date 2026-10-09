@@ -40,7 +40,6 @@ const unitsMsg = { message: "Available units cannot exceed total units.", path: 
 
 export const propertySchema = z.object(basePropertyShape).refine(unitsCheck, unitsMsg);
 
-// Partial update: no defaults (so omitted fields are not overwritten).
 export const propertyUpdateSchema = z
   .object(
     Object.fromEntries(Object.entries(basePropertyShape).map(([k, v]) => [k, (v._def.innerType ?? v).optional()]))

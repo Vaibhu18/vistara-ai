@@ -1,4 +1,3 @@
-/** Escape user input before using it inside a RegExp (prevents regex injection / ReDoS / 500s). */
 export function escapeRegex(value) {
   return String(value ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

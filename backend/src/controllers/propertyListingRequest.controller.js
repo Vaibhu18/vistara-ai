@@ -5,7 +5,6 @@ import Property from "../models/property.model.js";
 import { safeRegex } from "../utils/regex.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 
-/** Generate a clean, secure temporary password (e.g. Vistara#7k9m2) */
 function generateTemporaryPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
   let random = "";
@@ -15,14 +14,10 @@ function generateTemporaryPassword() {
   return `Vistara#${random}`;
 }
 
-/**
- * Public: Submit a "List Your Property" request
- */
 export async function createListingRequest(req, res) {
   try {
     const payload = req.body;
 
-    // Check for existing pending request from the same email
     const existing = await PropertyListingRequest.findOne({
       email: payload.email.toLowerCase(),
       status: "PENDING",
@@ -54,9 +49,6 @@ export async function createListingRequest(req, res) {
   }
 }
 
-/**
- * Admin: View all listing requests with pagination and filters
- */
 export async function getAllListingRequests(req, res) {
   try {
     const { page, limit, search, status, city } = req.validQuery;
@@ -102,9 +94,6 @@ export async function getAllListingRequests(req, res) {
   }
 }
 
-/**
- * Admin: Get single listing request by ID
- */
 export async function getListingRequestById(req, res) {
   try {
     const request = await PropertyListingRequest.findById(req.params.id)
@@ -123,9 +112,6 @@ export async function getListingRequestById(req, res) {
   }
 }
 
-/**
- * Admin: Approve a listing request, provision BUILDER user account, and create/link Property
- */
 export async function approveListingRequest(req, res) {
   try {
     const request = await PropertyListingRequest.findById(req.params.id);
@@ -140,7 +126,6 @@ export async function approveListingRequest(req, res) {
     const assignedPassword = req.body.password?.trim() || generateTemporaryPassword();
     const userEmail = request.email.toLowerCase();
 
-    // Check if user already exists
     let user = await User.findOne({ email: userEmail });
     let isNewUser = false;
 
@@ -157,7 +142,6 @@ export async function approveListingRequest(req, res) {
       });
       isNewUser = true;
     } else {
-      // User exists: update role to BUILDER if not ADMIN, update password
       if (user.role !== "ADMIN") {
         user.role = "BUILDER";
       }
@@ -169,7 +153,6 @@ export async function approveListingRequest(req, res) {
       await user.save();
     }
 
-    // Auto-create property linked to this builder
     const siteTitle =
       request.projectName?.trim() ||
       `${request.developerName} ${request.city}`;
@@ -188,7 +171,6 @@ export async function approveListingRequest(req, res) {
       status: "ACTIVE",
     });
 
-    // Mark request as approved
     request.status = "APPROVED";
     request.reviewedBy = req.user._id;
     request.reviewedAt = new Date();
@@ -218,9 +200,6 @@ export async function approveListingRequest(req, res) {
   }
 }
 
-/**
- * Admin: Reject a listing request
- */
 export async function rejectListingRequest(req, res) {
   try {
     const request = await PropertyListingRequest.findById(req.params.id);

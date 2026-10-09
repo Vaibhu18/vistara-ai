@@ -17,7 +17,6 @@ export const globalLimiter = make({
   message: "Too many requests. Please slow down and try again shortly.",
 });
 
-// Brute-force protection: only failed logins count.
 export const loginLimiter = make({
   windowMs: 15 * 60 * 1000,
   max: 20,
@@ -31,7 +30,6 @@ export const authLimiter = make({
   message: "Too many authentication requests. Please try again later.",
 });
 
-// Public write endpoints (customer enquiry / AI call requests)
 export const inquiryLimiter = make({
   windowMs: 60 * 60 * 1000,
   max: ENV.RATE_INQUIRIES_PER_HOUR,

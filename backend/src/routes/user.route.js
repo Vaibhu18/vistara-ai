@@ -6,7 +6,6 @@ import { createEmployeeSchema, updateEmployeeSchema, employeeListQuery } from ".
 
 const router = Router();
 
-// Only ADMIN can manage employees
 router.use(authenticate, authorize("ADMIN"));
 
 router.get("/", validateQuery(employeeListQuery), getAllEmployees);

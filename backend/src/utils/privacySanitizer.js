@@ -1,18 +1,7 @@
-/**
- * Privacy & Contact Masking Sanitizer
- *
- * Enforces strict lead privacy so builders / property owners can see buyer demand,
- * interest, configurations, budgets, and conversation transcripts, but NEVER the raw
- * direct contact credentials (phone number or full email).
- *
- * This ensures the Vistara AI platform handles customer follow-up and verified site visits.
- */
-
 export function maskPhone(phone) {
   if (!phone || typeof phone !== "string") return "Protected";
   const cleaned = phone.replace(/\s+/g, "");
   if (cleaned.length < 7) return "Protected";
-  // Show first 4 characters and last 2 characters
   const start = cleaned.slice(0, 4);
   const end = cleaned.slice(-2);
   return `${start}*****${end}`;
@@ -38,9 +27,7 @@ export function sanitizeLeadForRole(lead, role) {
     phone: maskPhone(raw.phone),
     email: raw.email ? maskEmail(raw.email) : "",
     isContactMasked: true,
-    // Builders should not see internal CRM staff notes or unverified operational remarks
     notes: [],
-    // Assigned employee contact info should not be leaked to third-party builders
     assignedEmployee: raw.assignedEmployee
       ? {
           _id: raw.assignedEmployee._id || raw.assignedEmployee,

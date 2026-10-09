@@ -17,7 +17,8 @@ async function startServer() {
 
     server.listen(ENV.PORT, () => {
       console.log(`🚀 [${ENV.WEB_NAME}] API listening on port ${ENV.PORT} (${ENV.NODE_ENV})`);
-      if (!ENV.GEMINI_API_KEY) console.warn("⚠️  GEMINI_API_KEY is not set - the AI voice assistant is disabled.");
+      if (!ENV.GEMINI_API_KEYS.length) console.warn("⚠️  No Gemini API key is set - the AI voice assistant is disabled.");
+      else console.log(`🤖 Gemini pool: ${ENV.GEMINI_API_KEYS.length} key(s) × ${ENV.GEMINI_LIVE_MODELS.length} live model(s) [${ENV.GEMINI_LIVE_MODELS.join(", ")}]`);
     });
   } catch (error) {
     console.error("❌ Failed to initialize application:", error?.message);
@@ -25,7 +26,6 @@ async function startServer() {
   }
 }
 
-// Graceful shutdown: save every in-flight call (transcript + status) before exiting.
 let shuttingDown = false;
 async function shutdown(signal) {
   if (shuttingDown) return;

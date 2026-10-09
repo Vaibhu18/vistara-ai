@@ -3,7 +3,6 @@ import { emailField, passwordField } from "./common.js";
 
 export const loginSchema = z.object({
   email: emailField,
-  // Do not enforce complexity on login (would leak policy); just bound the size.
   password: z.string({ required_error: "Password is required." }).min(1, "Password is required.").max(200),
 });
 

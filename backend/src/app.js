@@ -19,14 +19,12 @@ import propertyRequestRoutes from "./routes/propertyListingRequest.route.js";
 
 const app = express();
 
-// Behind a proxy / load balancer, trust it so rate limiting sees the real client IP.
 const trustProxy = ENV.TRUST_PROXY;
 app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === "true" ? true : trustProxy === "0" ? false : trustProxy);
 app.disable("x-powered-by");
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
-// Strict allow-list CORS (credentials are enabled, so a wildcard would be unsafe).
 app.use(
   cors({
     origin(origin, callback) {
@@ -40,9 +38,7 @@ app.use(
           parsed.hostname === "localhost" ||
           parsed.hostname === "127.0.0.1";
         if (isAllowed) return callback(null, true);
-      } catch {
-        // Ignore parsing errors for non-standard origins
-      }
+      } catch {}
       return callback(null, false);
     },
     credentials: true,
@@ -70,7 +66,6 @@ app.use("/api/v1/property-requests", propertyRequestRoutes);
 
 app.use((req, res) => errorResponse(res, 404, "ROUTE_NOT_FOUND", `Route ${req.method} ${req.originalUrl} not found`));
 
-// Centralised error handler - never leaks stack traces or internals.
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   if (err?.type === "entity.too.large") return errorResponse(res, 413, "PAYLOAD_TOO_LARGE", "Request body is too large.");

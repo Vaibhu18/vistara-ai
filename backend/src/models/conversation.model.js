@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 export const CONVERSATION_STATUSES = ["INITIATED", "RINGING", "IN_PROGRESS", "COMPLETED", "DECLINED", "MISSED", "FAILED"];
-export const CALL_DIRECTIONS = ["INBOUND", "OUTBOUND"]; // INBOUND: customer calls the AI. OUTBOUND: AI calls the customer.
+export const CALL_DIRECTIONS = ["INBOUND", "OUTBOUND"];
 export const END_REASONS = ["USER_ENDED", "DISCONNECTED", "TIME_LIMIT", "DECLINED", "NO_ANSWER", "AI_UNAVAILABLE", "ERROR"];
 
 const messageSchema = new mongoose.Schema(
@@ -21,7 +21,6 @@ const conversationSchema = new mongoose.Schema(
     language: { type: String, enum: ["mr", "hi", "en"], default: "mr" },
     channel: { type: String, enum: ["BROWSER"], default: "BROWSER" },
     recordingConsent: { type: Boolean, default: false },
-    // Snapshot of exactly what the assistant was told about the customer (also an audit trail).
     customerContext: {
       type: new mongoose.Schema(
         {
@@ -32,14 +31,14 @@ const conversationSchema = new mongoose.Schema(
       default: () => ({}),
     },
     requestedAt: { type: Date, default: Date.now },
-    startedAt: { type: Date, default: null }, // when the call was answered / connected
+    startedAt: { type: Date, default: null },
     endedAt: { type: Date, default: null },
-    duration: { type: Number, default: 0 }, // seconds of connected time
+    duration: { type: Number, default: 0 },
     status: { type: String, enum: CONVERSATION_STATUSES, default: "INITIATED", index: true },
     endReason: { type: String, enum: [...END_REASONS, null], default: null },
+    aiModel: { type: String, default: "" },
     messages: { type: [messageSchema], default: [] },
 
-    // ----- Structured AI output (generated automatically after the call) -----
     summaryStatus: { type: String, enum: ["PENDING", "DONE", "FAILED", "SKIPPED"], default: "PENDING" },
     summary: { type: String, default: "" },
     interestedConfiguration: { type: String, default: "" },

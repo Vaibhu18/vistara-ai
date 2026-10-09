@@ -6,7 +6,6 @@ function baseOptions() {
     : (ENV.IS_PROD ? "none" : "lax");
   return {
     httpOnly: true,
-    // SameSite=None is only accepted by browsers together with Secure.
     secure: ENV.IS_PROD || sameSite === "none",
     sameSite,
     path: "/",

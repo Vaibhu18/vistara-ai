@@ -60,7 +60,6 @@ const propertySchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
-    // No fabricated default - the AI treats an empty value as "not provided".
     possessionDate: {
       type: String,
       trim: true,

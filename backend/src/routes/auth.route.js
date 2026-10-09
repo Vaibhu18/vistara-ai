@@ -7,8 +7,6 @@ import { loginSchema, updateProfileSchema, changePasswordSchema } from "../valid
 
 const router = Router();
 
-// NOTE: there is intentionally no public /register. Staff accounts are created by an ADMIN (POST /users)
-// or by the seed script. A public register endpoint that accepted a `role` was a privilege-escalation hole.
 router.post("/login", loginLimiter, validateRequestBody(), validateSchema(loginSchema), loginUser);
 router.post("/logout", optionalAuthenticate, logoutUser);
 router.post("/refresh-token", authLimiter, refreshAccessToken);

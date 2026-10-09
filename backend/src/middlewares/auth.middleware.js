@@ -40,7 +40,6 @@ export async function authenticate(req, res, next) {
   }
 }
 
-/** Role check. Always reads the role from the database record, never from the token or the client. */
 export function authorize(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user?.role) return errorResponse(res, 401, "AUTHENTICATION_REQUIRED", "Authentication is required.");
@@ -51,7 +50,6 @@ export function authorize(...allowedRoles) {
   };
 }
 
-/** Populates req.user when a valid, active session exists but never blocks the request. */
 export async function optionalAuthenticate(req, res, next) {
   try {
     const token = readToken(req);
@@ -65,12 +63,8 @@ export async function optionalAuthenticate(req, res, next) {
             req.userId = user._id.toString();
           }
         }
-      } catch {
-        /* anonymous */
-      }
+      } catch {}
     }
-  } catch {
-    /* anonymous */
-  }
+  } catch {}
   return next();
 }

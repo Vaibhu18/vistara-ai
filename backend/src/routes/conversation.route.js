@@ -6,7 +6,6 @@ import { conversationListQuery } from "../validations/conversation.schema.js";
 
 const router = Router();
 
-// Transcripts and AI summaries are sensitive: staff only. (Calls are created via /api/v1/ai/calls.)
 const viewAuthorized = [authenticate, authorize("ADMIN", "EMPLOYEE", "BUILDER")];
 const staffOnly = [authenticate, authorize("ADMIN", "EMPLOYEE")];
 

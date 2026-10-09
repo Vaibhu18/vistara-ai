@@ -15,7 +15,6 @@ export async function seedDatabase() {
     console.log("🌱 Starting Vistara AI 10-Property Database Seeder...");
     await connectDB();
 
-    // Clear existing collections
     await Promise.all([
       User.deleteMany({}),
       Property.deleteMany({}),
@@ -25,7 +24,6 @@ export async function seedDatabase() {
     ]);
     console.log("🧹 Existing database collections cleared.");
 
-    // 1. Create Default Admin & Employee Users
     const admin = await User.create({
       name: "Vistara Super Admin",
       email: "admin@vistara.ai",
@@ -48,11 +46,6 @@ export async function seedDatabase() {
     console.log("   Admin:    admin@vistara.ai / Admin@123");
     console.log("   Employee: employee@vistara.ai / Employee@123");
 
-    // -------------------------------------------------------------
-    // 10 Detailed Properties with Comprehensive Finance Information
-    // -------------------------------------------------------------
-
-    // Property 1: Green Valley Residency (Baramati)
     const p1 = await Property.create({
       siteName: "Green Valley Residency",
       tagline: "Eco-Luxury Nature Living at Baramati",
@@ -146,7 +139,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 2: Vistara Prime Towers (Baner, Pune)
     const p2 = await Property.create({
       siteName: "Vistara Prime Towers",
       tagline: "Iconic High-Rise Urban Sanctuary on Baner Link Road",
@@ -239,7 +231,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 3: Sahyadri Heights (Kothrud, Pune)
     const p3 = await Property.create({
       siteName: "Sahyadri Heights",
       tagline: "Ready-to-Move Traditional Luxury near Paud Road",
@@ -316,7 +307,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 4: Emerald Bayview Residences (Kharadi, Pune)
     const p4 = await Property.create({
       siteName: "Emerald Bayview Residences",
       tagline: "Riverfront Smart Homes Walking Distance to EON IT Park",
@@ -407,7 +397,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 5: Silver Oak Estate (Wakad, Pune)
     const p5 = await Property.create({
       siteName: "Silver Oak Estate",
       tagline: "Walk-to-Work Tech Haven Next to Hinjawadi Phase 1",
@@ -498,7 +487,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 6: Grand Horizon Residences (Bandra West, Mumbai)
     const p6 = await Property.create({
       siteName: "Grand Horizon Residences",
       tagline: "Ultra-Luxury Sea-Facing Signature Suites at Carter Road",
@@ -588,7 +576,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 7: Aura Skylife (Thane West)
     const p7 = await Property.create({
       siteName: "Aura Skylife",
       tagline: "Sky-High Scenic Living overlooking Yeoor Hills & Ulhas River",
@@ -678,7 +665,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 8: Palm Groves Oceanview (Seawoods, Navi Mumbai)
     const p8 = await Property.create({
       siteName: "Palm Groves Oceanview",
       tagline: "Coastal Serenity Seconds from Seawoods Grand Central Mall",
@@ -756,7 +742,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 9: Godavari Meadows (Gangapur Road, Nashik)
     const p9 = await Property.create({
       siteName: "Godavari Meadows",
       tagline: "Vineyard-Facing Premium Gated Villa & Apartment Community",
@@ -846,7 +831,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // Property 10: Surabhi Panorama (Hadapsar, Pune)
     const p10 = await Property.create({
       siteName: "Surabhi Panorama",
       tagline: "Family-Centric Township Living Close to Magarpatta Cybercity",
@@ -937,9 +921,6 @@ export async function seedDatabase() {
       },
     ]);
 
-    // -------------------------------------------------------------
-    // Sample Leads & Conversation History
-    // -------------------------------------------------------------
     const lead1 = await Lead.create({
       propertyId: p1._id,
       name: "Rahul Patil",
@@ -1051,7 +1032,6 @@ export async function seedDatabase() {
   }
 }
 
-// Auto-run when executed directly
 seedDatabase()
   .then(() => {
     console.log("Database seeded successfully.");

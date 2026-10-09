@@ -4,7 +4,6 @@ import { LEAD_STATUSES, LEAD_TEMPERATURES, GENDERS, PURPOSES, LANGUAGES, AI_CALL
 
 const text = (max) => z.string().trim().max(max).optional().default("");
 
-/** Shared "who is the customer" block used by the inquiry form and the AI-assistant entry form. */
 export const customerFields = {
   propertyId: objectId("property ID"),
   name: z.string({ required_error: "Full name is required." }).trim().min(2, "Please enter your full name.").max(100),

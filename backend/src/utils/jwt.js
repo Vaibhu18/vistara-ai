@@ -27,15 +27,10 @@ export function verifyRefreshToken(token) {
   return jwt.verify(token, ENV.JWT_REFRESH_SECRET, { algorithms: ["HS256"], issuer: ENV.COMPANY_NAME });
 }
 
-/** Refresh tokens are stored hashed so a database leak cannot be replayed. */
 export function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-/**
- * Short-lived voice call token. Grants exactly one thing: opening the media socket for ONE conversation.
- * It is additionally single-use (the conversation must still be INITIATED when the socket connects).
- */
 export function createCallToken({ conversationId, ttlSeconds = 300 }) {
   return jwt.sign({ cid: String(conversationId), typ: "call" }, ENV.CALL_TOKEN_SECRET, {
     expiresIn: ttlSeconds,
@@ -50,10 +45,6 @@ export function verifyCallToken(token) {
   return payload;
 }
 
-/**
- * Proves "this browser created this lead" so a public endpoint can safely re-use an existing lead
- * (ObjectIds are enumerable, so a raw leadId must never be accepted as proof of ownership).
- */
 export function createLeadToken(leadId) {
   return jwt.sign({ lid: String(leadId), typ: "lead" }, ENV.CALL_TOKEN_SECRET, {
     expiresIn: "24h",

@@ -15,7 +15,6 @@ const LEAD_POPULATE = [
   { path: "assignedEmployee", select: "name email phone" },
 ];
 
-/** Public: customer enquiry. */
 export async function createInquiry(req, res) {
   try {
     const property = await Property.findOne({ _id: req.body.propertyId, status: { $ne: "INACTIVE" } }).select("siteName").lean();
@@ -25,8 +24,7 @@ export async function createInquiry(req, res) {
 
     return successResponse(res, duplicate ? 200 : 201, "Inquiry submitted successfully.", {
       duplicate,
-      leadToken: createLeadToken(lead._id), // lets this browser request an AI call for this lead without re-typing details
-      // Only echo back what the customer needs. No score / assignment / internal data to the public.
+      leadToken: createLeadToken(lead._id),
       lead: {
         id: lead._id,
         name: lead.name,
@@ -72,7 +70,7 @@ export async function getAllLeads(req, res) {
       parts.push({ $or: [{ name: rx }, { phone: rx }, { email: rx }] });
     }
 
-    const filter = andFilters(...parts); // role scope is AND-ed, so search/filters can never widen visibility
+    const filter = andFilters(...parts);
     const sort = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, score: { leadScore: -1, createdAt: -1 } }[q.sort];
 
     const [totalCount, leads] = await Promise.all([
@@ -114,13 +112,11 @@ export async function updateLead(req, res) {
   try {
     const { status, assignedEmployee, note } = req.body;
     const lead = await Lead.findById(req.params.id);
-    // Same 404 for "doesn't exist" and "not yours" so ids can't be probed.
-    if (!lead || !canAccessLead(req.user, lead)) return errorResponse(res, 404, "LEAD_NOT_FOUND", "Lead not found.");
+    if (!lead || !(await canAccessLead(req.user, lead))) return errorResponse(res, 404, "LEAD_NOT_FOUND", "Lead not found.");
 
     if (assignedEmployee !== undefined) {
       const isAdmin = req.user.role === "ADMIN";
       if (!isAdmin) {
-        // Employees may only claim an unassigned lead for themselves, or hand back one they own.
         const claimingForSelf = assignedEmployee && String(assignedEmployee) === String(req.user._id) && !lead.assignedEmployee;
         const releasing = assignedEmployee === null && String(lead.assignedEmployee) === String(req.user._id);
         if (!claimingForSelf && !releasing) {
@@ -150,7 +146,7 @@ export async function deleteLead(req, res) {
   try {
     const lead = await Lead.findByIdAndDelete(req.params.id);
     if (!lead) return errorResponse(res, 404, "LEAD_NOT_FOUND", "Lead not found.");
-    await Conversation.deleteMany({ leadId: lead._id }); // no orphaned transcripts of a deleted customer
+    await Conversation.deleteMany({ leadId: lead._id });
     return successResponse(res, 200, "Lead and related conversations deleted successfully.");
   } catch {
     return errorResponse(res, 500, "INTERNAL_SERVER_ERROR", "Failed to delete lead.");

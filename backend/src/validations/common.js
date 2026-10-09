@@ -28,13 +28,11 @@ export const optionalEmail = z
   .optional()
   .default("");
 
-// Query-string numbers arrive as strings.
 export const pageQuery = {
   page: z.coerce.number().int().min(1).max(100000).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 };
 
-/** Strong-enough password policy for staff accounts. */
 export const passwordField = z
   .string({ required_error: "Password is required." })
   .min(8, "Password must be at least 8 characters.")

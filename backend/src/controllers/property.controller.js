@@ -6,7 +6,6 @@ import { successResponse, errorResponse } from "../utils/response.js";
 
 const isStaff = (req) => Boolean(req.user);
 
-/** Keep property.startingPrice equal to the cheapest configuration (single source of truth). */
 async function syncStartingPrice(propertyId) {
   const cheapest = await PropertyConfiguration.findOne({ propertyId }).sort({ price: 1 }).lean();
   await Property.updateOne({ _id: propertyId }, { $set: { startingPrice: cheapest ? cheapest.price : 0 } });
@@ -17,14 +16,12 @@ export async function getAllProperties(req, res) {
     const { page, limit, search, city, status, configuration, minPrice, maxPrice, sort, scope } = req.validQuery;
     const filter = {};
 
-    // Anonymous visitors only ever see ACTIVE (and SOLD_OUT is hidden from the listing too).
     if (!isStaff(req)) {
       filter.status = "ACTIVE";
     } else if (status) {
       filter.status = status;
     }
 
-    // Builder or explicit "mine" scope filter
     if (req.user && (scope === "mine" || req.user.role === "BUILDER")) {
       filter.$or = [{ builder: req.user._id }, { createdBy: req.user._id }];
     }
@@ -62,7 +59,7 @@ export async function getAllProperties(req, res) {
     }
 
     const result = properties.map((p) => {
-      const { createdBy, ...rest } = p; // never leak staff identifiers on listings
+      const { createdBy, ...rest } = p;
       return { ...rest, configurations: configMap.get(String(p._id)) || [] };
     });
 
@@ -84,7 +81,6 @@ export async function getPropertyById(req, res) {
     if (isStaff(req)) query.populate("createdBy", "name email");
     const property = await query.lean();
 
-    // Hidden (INACTIVE) projects look like they do not exist for the public.
     if (!property || (!isStaff(req) && property.status === "INACTIVE")) {
       return errorResponse(res, 404, "PROPERTY_NOT_FOUND", "Property not found.");
     }
@@ -109,7 +105,6 @@ export async function createProperty(req, res) {
 
 export async function updateProperty(req, res) {
   try {
-    // Enforce "available <= total" against stored values when only one of them is being changed.
     const current = await Property.findById(req.params.id).lean();
     if (!current) return errorResponse(res, 404, "PROPERTY_NOT_FOUND", "Property not found.");
     const total = req.body.totalUnits ?? current.totalUnits;
@@ -118,7 +113,7 @@ export async function updateProperty(req, res) {
       return errorResponse(res, 400, "VALIDATION_ERROR", "Available units cannot exceed total units.");
     }
 
-    const { startingPrice, createdBy, ...safe } = req.body; // derived / immutable fields can't be set by clients
+    const { startingPrice, createdBy, ...safe } = req.body;
     const property = await Property.findByIdAndUpdate(req.params.id, { $set: safe }, { new: true, runValidators: true })
       .populate("createdBy", "name email")
       .lean();
@@ -128,7 +123,6 @@ export async function updateProperty(req, res) {
   }
 }
 
-/** DELETE = deactivate (soft). Leads and conversations keep their reference. */
 export async function deleteProperty(req, res) {
   try {
     const property = await Property.findByIdAndUpdate(req.params.id, { $set: { status: "INACTIVE" } }, { new: true }).lean();
@@ -138,8 +132,6 @@ export async function deleteProperty(req, res) {
     return errorResponse(res, 500, "INTERNAL_SERVER_ERROR", "Failed to deactivate property.");
   }
 }
-
-/* ===================== CONFIGURATIONS ===================== */
 
 export async function getConfigurations(req, res) {
   try {
@@ -183,7 +175,6 @@ export async function updateConfiguration(req, res) {
     if (available > total) return errorResponse(res, 400, "VALIDATION_ERROR", "Available units cannot exceed total units.");
 
     const update = { ...req.body };
-    // Re-derive the display price whenever the numeric price changes without an explicit display value.
     if (req.body.price !== undefined && req.body.priceDisplay === undefined) update.priceDisplay = formatInr(req.body.price);
 
     const configuration = await PropertyConfiguration.findOneAndUpdate({ _id: configId, propertyId: id }, { $set: update }, { new: true, runValidators: true }).lean();
