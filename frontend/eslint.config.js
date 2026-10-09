@@ -14,12 +14,12 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaVersion: "latest", ecmaFeatures: { jsx: true }, sourceType: "module" },
     },
-    rules: { "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]", ignoreRestSiblings: true }] },
+    rules: {
+      "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]", ignoreRestSiblings: true }],
+      "no-empty": ["error", { allowEmptyCatch: true }],
+    },
   },
-  // Config files run in Node
   { files: ["vite.config.js"], languageOptions: { globals: globals.node } },
-  // AudioWorklet global scope
   { files: ["public/pcm-worklet.js"], languageOptions: { globals: { AudioWorkletProcessor: "readonly", registerProcessor: "readonly", sampleRate: "readonly" } } },
-  // shadcn-style primitives and shared helpers legitimately export variants/constants next to components
   { files: ["src/components/ui/**", "src/components/reusables/**"], rules: { "react-refresh/only-export-components": "off" } },
 ]);

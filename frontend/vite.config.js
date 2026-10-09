@@ -10,7 +10,6 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname || "", "./src") } },
   server: {
     port: 5173,
-    // ws: true is required so the AI voice call WebSocket (/api/v1/ai/live) is proxied too.
     proxy: { "/api": { target: API_TARGET, changeOrigin: true, ws: true } },
   },
   preview: { port: 4173, proxy: { "/api": { target: API_TARGET, changeOrigin: true, ws: true } } },

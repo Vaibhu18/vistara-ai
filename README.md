@@ -31,7 +31,7 @@ Use headphones when testing on one laptop (speaker echo can make the assistant i
 
 | Flow | What the customer sees | What happens |
 |---|---|---|
-| **Talk to AI Assistant** | Form (name, phone, gender, language, consent) → call screen, AI greets first | Browser streams mic audio → your server → Gemini Live (`gemini-3.8-live`, fallback `gemini-3.1-flash-live-preview`) |
+| **Talk to AI Assistant** | Form (project, name, phone, language, consent) → call screen, AI greets first | Browser streams mic audio → your server → Gemini Live, using a **random API key + live model per call** (see below) |
 | **Get a call from AI** | Same form → "Vistara AI is about to call you…" → **incoming call** with Accept / Decline | Nothing is sent to Gemini until the customer accepts. Decline / no answer is recorded as DECLINED / MISSED and the lead is flagged for follow-up |
 
 * The call screen never shows a transcript. Closing the tab, hanging up, or losing signal all **save the call automatically**; there is no submit step.
@@ -39,9 +39,13 @@ Use headphones when testing on one laptop (speaker echo can make the assistant i
 * The assistant may only use data from the Properties screen. Anything missing is "NOT PROVIDED" and it says so honestly instead of guessing. It cannot book a visit; it notes the preferred time for the team.
 * V1 limitation (per AGENTS.md): AI-initiated calls ring **in the browser** while the page is open. The transport layer (`services/voice/voiceTransport.js`) is separated so a telephony provider can be added later.
 
+## Gemini key & model rotation, daily call limit
+* Put any number of keys in `GEMINI_API_KEYS=k1,k2,k3,k4,k5` (backend `.env`). Each new call (and each post-call summary) picks a random key + model from `GEMINI_LIVE_MODELS` / `GEMINI_TEXT_MODELS`. Rate-limited, quota-exhausted, revoked or missing key/model pairs are put on a cool-down and skipped automatically (`backend/src/ai/geminiPool.js`).
+* Visitors get **3 AI calls per day**, counted in the browser (`localStorage`, resets at local midnight, no visitor data stored server-side). The remaining count is shown in the navbar, on property pages, in the call form, on the call screen and after the call. A call counts once the AI connects; change the limit with `VITE_DAILY_CALL_LIMIT`. This is a courtesy limit that a visitor can clear - the server keeps its own per-phone (`CALL_MAX_PER_PHONE_PER_DAY`) and per-IP (`RATE_CALLS_PER_HOUR`) caps.
+
 ## Tests
 ```bash
-cd backend && npm test        # 33 tests: API/security, call flows (mock Gemini), prompt + analysis units
+cd backend && npm test        # 35 tests: API/security, call flows (mock Gemini), prompt + analysis units
 ```
 Uses `TEST_MONGO_URI` if set, otherwise downloads an in-memory MongoDB (`mongodb-memory-server`). No Gemini key needed.
 Frontend: `npm run lint && npm run build`.
