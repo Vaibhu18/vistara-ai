@@ -1,25 +1,11 @@
 import { EventEmitter } from "events";
 import { WebSocket } from "ws";
-import ENV, { getGeminiKey } from "../../config/env.js";
+import ENV from "../../config/env.js";
 
-/**
- * Upstream adapter for the Gemini Live API (BidiGenerateContent over WebSocket).
- *
- * Events emitted:
- *   audio(Buffer)            - 24 kHz, 16-bit little-endian PCM from the model
- *   inputTranscription(text) - what the customer said (server-side transcription)
- *   outputTranscription(text)- what the assistant said
- *   interrupted()            - customer barged in; playback should be cleared
- *   turnComplete()
- *   resumptionHandle(string)
- *   goAway()
- *   close(code, reason)
- *   error(Error)
- */
 export class GeminiLiveClient extends EventEmitter {
   constructor({ model, systemInstruction, voice = ENV.GEMINI_VOICE, resumptionHandle = null, setupTimeoutMs = 12_000, apiKey = null }) {
     super();
-    this.apiKey = apiKey || getGeminiKey();
+    this.apiKey = apiKey;
     this.model = model;
     this.systemInstruction = systemInstruction;
     this.voice = voice;
@@ -40,8 +26,6 @@ export class GeminiLiveClient extends EventEmitter {
         },
         systemInstruction: { parts: [{ text: this.systemInstruction }] },
         realtimeInputConfig: {
-          // Server-side VAD does turn-taking AND barge-in. 500-800ms silence is the documented sweet spot;
-          // LOW start-sensitivity avoids the assistant cutting itself off on speaker echo / background noise.
           automaticActivityDetection: {
             disabled: false,
             startOfSpeechSensitivity: `START_SENSITIVITY_${ENV.VAD_START_SENSITIVITY}`,
@@ -50,17 +34,14 @@ export class GeminiLiveClient extends EventEmitter {
             silenceDurationMs: ENV.VAD_SILENCE_MS,
           },
         },
-        // Transcripts are produced by Gemini and stored server-side. They are never sent to the customer's screen.
         inputAudioTranscription: {},
         outputAudioTranscription: {},
-        // Audio sessions are capped (~15 min) - compression + resumption lets calls run longer / reconnect.
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: this.resumptionHandle ? { handle: this.resumptionHandle } : {},
       },
     };
   }
 
-  /** Resolves once Gemini acknowledges setup; rejects on any failure so the caller can fall back. */
   connect() {
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -74,9 +55,7 @@ export class GeminiLiveClient extends EventEmitter {
 
       const timer = setTimeout(() => fail(new Error("Gemini Live setup timed out")), this.setupTimeoutMs);
 
-      // The key goes in the query string as documented; the URL is never logged.
-      const keyToUse = this.apiKey || getGeminiKey();
-      const url = `${ENV.GEMINI_LIVE_URL}${ENV.GEMINI_LIVE_URL.includes("?") ? "&" : "?"}key=${encodeURIComponent(keyToUse)}`;
+      const url = `${ENV.GEMINI_LIVE_URL}${ENV.GEMINI_LIVE_URL.includes("?") ? "&" : "?"}key=${encodeURIComponent(this.apiKey || "")}`;
       this.ws = new WebSocket(url);
 
       this.ws.on("open", () => this.ws.send(JSON.stringify(this.buildSetup())));
@@ -116,7 +95,6 @@ export class GeminiLiveClient extends EventEmitter {
     });
   }
 
-  // A single server message can carry several things at once (audio parts + transcript + flags) - handle all of them.
   handleServerMessage(msg) {
     const sc = msg.serverContent;
     if (sc) {
@@ -152,18 +130,15 @@ export class GeminiLiveClient extends EventEmitter {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(obj));
   }
 
-  /** @param {Buffer} pcm16k raw 16-bit little-endian mono PCM at 16 kHz */
   sendAudio(pcm16k) {
     if (!this.isOpen) return;
     this.#send({ realtimeInput: { audio: { data: pcm16k.toString("base64"), mimeType: "audio/pcm;rate=16000" } } });
   }
 
-  /** Flushes cached audio when the customer's microphone is muted. */
   sendAudioStreamEnd() {
     if (this.isOpen) this.#send({ realtimeInput: { audioStreamEnd: true } });
   }
 
-  /** A text turn from the "user" role - used only for the opening cue that makes the assistant speak first. */
   sendUserText(text) {
     if (this.isOpen) this.#send({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } });
   }
@@ -174,8 +149,6 @@ export class GeminiLiveClient extends EventEmitter {
     try {
       this.ws?.removeAllListeners("message");
       if (this.ws && this.ws.readyState <= WebSocket.OPEN) this.ws.close();
-    } catch {
-      /* already closed */
-    }
+    } catch {}
   }
 }

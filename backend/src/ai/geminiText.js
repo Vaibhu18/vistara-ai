@@ -1,9 +1,6 @@
-import ENV, { getAllGeminiKeys } from "../config/env.js";
+import ENV from "../config/env.js";
+import { planAttempts, reportFailure, reportSuccess, maskKey } from "./geminiPool.js";
 
-/**
- * Minimal Gemini text client (generateContent over REST) used for post-call analysis.
- * Tries the configured model first, then each fallback, across all provided API keys, and returns parsed JSON.
- */
 export class GeminiUnavailableError extends Error {
   constructor(message) {
     super(message);
@@ -22,53 +19,43 @@ function parseJsonLoose(text) {
   return JSON.parse(cleaned);
 }
 
-export async function generateJson({ system, prompt, schema, timeoutMs = 25_000 }) {
-  const keys = getAllGeminiKeys();
-  if (!keys.length) throw new GeminiUnavailableError("GEMINI_API_KEY is not configured.");
-
-  const models = [...new Set([
-    ENV.GEMINI_MODEL,
-    ...ENV.GEMINI_MODEL_FALLBACKS,
-    "gemini-2.5-flash",
-    "gemini-3-flash-preview",
-    "gemini-3.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-flash-latest",
-    "gemini-2.5-pro",
-  ].filter(Boolean))];
+export async function generateJson({ system, prompt, schema, timeoutMs = 25_000, maxAttempts = 6 }) {
+  if (!ENV.GEMINI_API_KEYS.length) throw new GeminiUnavailableError("GEMINI_API_KEY is not configured.");
 
   let lastError = null;
 
-  for (const model of models) {
-    for (const key of keys) {
-      try {
-        const response = await fetch(`${ENV.GEMINI_API_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({
-            ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: "application/json",
-              ...(schema ? { responseSchema: schema } : {}),
-            },
-          }),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
+  for (const { key, model } of planAttempts("text", { max: maxAttempts })) {
+    try {
+      const response = await fetch(`${ENV.GEMINI_API_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: "application/json",
+            ...(schema ? { responseSchema: schema } : {}),
+          },
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
 
-        if (!response.ok) {
-          const body = await response.text().catch(() => "");
-          throw new Error(`HTTP ${response.status} ${body.slice(0, 160)}`);
-        }
-        const text = extractText(await response.json());
-        if (!text) throw new Error("Empty response");
-        return parseJsonLoose(text);
-      } catch (err) {
-        lastError = err;
-        console.warn(`[gemini-text] model "${model}" with key (...${key.slice(-6)}) failed: ${String(err?.message).slice(0, 160)}. Retrying with fallback...`);
+      if (!response.ok) {
+        const body = await response.text().catch(() => "");
+        const err = new Error(`HTTP ${response.status} ${body.slice(0, 160)}`);
+        err.status = response.status;
+        throw err;
       }
+      const text = extractText(await response.json());
+      if (!text) throw new Error("Empty response");
+      const parsed = parseJsonLoose(text);
+      reportSuccess(key, model);
+      return parsed;
+    } catch (err) {
+      lastError = err;
+      const kind = reportFailure(key, model, err);
+      console.warn(`[gemini-text] model "${model}" with key (${maskKey(key)}) failed [${kind}]: ${String(err?.message).slice(0, 160)}. Trying another pair...`);
     }
   }
   throw new GeminiUnavailableError(lastError?.message || "All Gemini models and API keys failed.");

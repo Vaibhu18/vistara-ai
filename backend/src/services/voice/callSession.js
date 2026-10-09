@@ -1,5 +1,6 @@
 import { EventEmitter } from "events";
-import ENV, { getAllGeminiKeys, list } from "../../config/env.js";
+import ENV from "../../config/env.js";
+import { planAttempts, reportFailure, reportSuccess, maskKey } from "../../ai/geminiPool.js";
 import Conversation from "../../models/conversation.model.js";
 import Lead from "../../models/lead.model.js";
 import { buildSystemInstruction, openingCue } from "../../ai/prompt.js";
@@ -8,12 +9,6 @@ import { GeminiLiveClient } from "./geminiLiveClient.js";
 
 const MAX_MESSAGE_CHARS = 2000;
 
-/**
- * Collects the streamed transcription fragments of both speakers into ordered, complete messages.
- * Gemini sends transcripts as small chunks with no guaranteed ordering between the two streams, so
- * each side is buffered with the time its first chunk arrived and flushed together at the end of the
- * assistant's turn (turnComplete / interrupted) in chronological order.
- */
 export class TranscriptBuffer {
   constructor(onCommit) {
     this.onCommit = onCommit;
@@ -39,7 +34,6 @@ export class TranscriptBuffer {
     this.aiText += text;
   }
 
-  /** Commit whatever has been collected (end of an AI turn, interruption, or end of call). */
   flush() {
     const clean = (t) => t.replace(/\s+/g, " ").trim().slice(0, MAX_MESSAGE_CHARS);
     const entries = [];
@@ -53,16 +47,6 @@ export class TranscriptBuffer {
   }
 }
 
-/**
- * One phone-style call between a customer and the AI assistant.
- *
- * Talks to the customer ONLY through a VoiceTransport and to the model ONLY through GeminiLiveClient,
- * so the business logic here is independent of the browser (and of the future telephony provider).
- *
- *   OUTBOUND (AI calls the customer):  ringing-wait -> ringing -> [answer|decline|timeout]
- *   INBOUND  (customer calls the AI):  connecting directly
- *   then: connecting -> live -> ended   (always auto-saved, no user action required)
- */
 export class CallSession extends EventEmitter {
   constructor({ conversation, lead, property, configurations, transport, liveClientFactory }) {
     super();
@@ -77,7 +61,7 @@ export class CallSession extends EventEmitter {
     this.transport = transport;
     this.liveClientFactory = liveClientFactory || ((opts) => new GeminiLiveClient(opts));
 
-    this.phase = "init"; // init | ringing_wait | ringing | connecting | live | ended
+    this.phase = "init";
     this.upstream = null;
     this.startedAt = null;
     this.reconnecting = false;
@@ -91,8 +75,6 @@ export class CallSession extends EventEmitter {
     transport.on("audio", (buf) => this.onClientAudio(buf));
     transport.on("close", () => this.onTransportClosed());
   }
-
-  /* ------------------------------ lifecycle ------------------------------ */
 
   async start() {
     if (this.direction === "OUTBOUND") {
@@ -116,8 +98,6 @@ export class CallSession extends EventEmitter {
     this.timers = {};
   }
 
-  /* --------------------------- customer -> server --------------------------- */
-
   onClientMessage(msg) {
     if (this.phase === "ended") return;
     switch (msg.type) {
@@ -138,7 +118,7 @@ export class CallSession extends EventEmitter {
         const muted = msg.muted === true;
         if (muted !== this.muted) {
           this.muted = muted;
-          if (muted) this.upstream?.sendAudioStreamEnd(); // flush audio Gemini has cached when the mic goes quiet
+          if (muted) this.upstream?.sendAudioStreamEnd();
         }
         break;
       }
@@ -157,12 +137,9 @@ export class CallSession extends EventEmitter {
     if (this.phase === "ringing" || this.phase === "ringing_wait") {
       this.endUnanswered("MISSED", "DISCONNECTED");
     } else {
-      // The customer closed the tab / lost connection / hung up: the call is still saved automatically.
       this.finalize("DISCONNECTED");
     }
   }
-
-  /* ------------------------------ upstream (AI) ------------------------------ */
 
   async connectUpstream() {
     this.phase = "connecting";
@@ -178,29 +155,20 @@ export class CallSession extends EventEmitter {
       language: this.language,
     });
 
-    const models = [...new Set([
-      ...list(ENV.GEMINI_LIVE_MODEL),
-      ...list(ENV.GEMINI_LIVE_FALLBACK_MODEL),
-      "gemini-3.8-live",
-      "gemini-3.1-flash-live-preview",
-      "gemini-2.0-flash-exp",
-    ].filter(Boolean))];
-
-    const keys = getAllGeminiKeys();
     let client = null;
-
-    keyLoop: for (const key of keys) {
-      for (const model of models) {
-        if (this.phase === "ended") return; // customer hung up while we were connecting
-        const candidate = this.liveClientFactory({ model, systemInstruction, apiKey: key });
-        try {
-          await candidate.connect();
-          client = candidate;
-          console.log(`[call ${this.conversationId}] connected using live model "${model}" with key (...${key.slice(-6)})`);
-          break keyLoop;
-        } catch (err) {
-          console.warn(`[call ${this.conversationId}] live model "${model}" with key (...${key.slice(-6)}) unavailable: ${String(err.message).slice(0, 140)}`);
-        }
+    for (const { key, model } of planAttempts("live", { max: 4 })) {
+      if (this.phase === "ended") return;
+      const candidate = this.liveClientFactory({ model, systemInstruction, apiKey: key });
+      try {
+        await candidate.connect();
+        client = candidate;
+        reportSuccess(key, model);
+        this.liveModel = model;
+        console.log(`[call ${this.conversationId}] connected using live model "${model}" with key (${maskKey(key)})`);
+        break;
+      } catch (err) {
+        const kind = reportFailure(key, model, err);
+        console.warn(`[call ${this.conversationId}] live model "${model}" with key (${maskKey(key)}) failed [${kind}]: ${String(err.message).slice(0, 140)}`);
       }
     }
 
@@ -213,9 +181,9 @@ export class CallSession extends EventEmitter {
     this.attachUpstream(client);
     this.phase = "live";
     this.startedAt = new Date();
-    await this.writeConversation({ startedAt: this.startedAt });
+    await this.writeConversation({ startedAt: this.startedAt, aiModel: this.liveModel || "" });
     this.transport.sendJson({ type: "connected" });
-    client.sendUserText(openingCue(this.direction)); // the assistant speaks first
+    client.sendUserText(openingCue(this.direction));
     this.timers.maxDuration = setTimeout(() => this.onTimeLimit(), ENV.CALL_MAX_DURATION_SEC * 1000);
   }
 
@@ -236,7 +204,6 @@ export class CallSession extends EventEmitter {
 
   async onUpstreamClosed(client) {
     if (this.phase !== "live" || client !== this.upstream) return;
-    // Unexpected drop (Gemini session limit, network): try to resume the same session once.
     if (!this.reconnecting && !this.resumedOnce && client.resumptionHandle) {
       this.reconnecting = true;
       this.resumedOnce = true;
@@ -260,8 +227,6 @@ export class CallSession extends EventEmitter {
     this.finalize("ERROR");
   }
 
-  /* ------------------------------- endings ------------------------------- */
-
   async failUnavailable() {
     if (this.phase === "ended") return;
     this.phase = "ended";
@@ -274,7 +239,6 @@ export class CallSession extends EventEmitter {
     this.emit("finished", "AI_UNAVAILABLE");
   }
 
-  /** Ringing never turned into a conversation: declined, ignored, or the page was closed. */
   async endUnanswered(status, reason) {
     if (this.phase === "ended") return;
     this.phase = "ended";
@@ -283,7 +247,7 @@ export class CallSession extends EventEmitter {
     await this.writeConversation({ status, endedAt: new Date(), endReason: reason, summaryStatus: "SKIPPED" });
     const lead = await Lead.findById(this.leadId);
     if (lead) {
-      lead.aiCallStatus = status; // DECLINED | MISSED - tells staff to follow up personally
+      lead.aiCallStatus = status;
       lead.lastAiCallAt = new Date();
       lead.notes.push({
         note:
@@ -307,7 +271,6 @@ export class CallSession extends EventEmitter {
     setTimeout(() => this.finalize("TIME_LIMIT"), 1500);
   }
 
-  /** End a connected call: save transcript, mark complete, tell the client, then summarise in the background. */
   async finalize(reason) {
     if (this.phase === "ended") return;
     const wasConnected = Boolean(this.startedAt);
@@ -317,36 +280,29 @@ export class CallSession extends EventEmitter {
     this.transcript.flush();
     try {
       this.upstream?.close();
-    } catch {
-      /* ignore */
-    }
+    } catch {}
     await this.pendingWrites;
 
     const endedAt = new Date();
     const duration = wasConnected ? Math.max(1, Math.round((endedAt - this.startedAt) / 1000)) : 0;
 
     if (!wasConnected) {
-      // Hung up before the AI picked up: nothing to record beyond the attempt.
       await this.writeConversation({ status: "FAILED", endedAt, endReason: reason, summaryStatus: "SKIPPED" });
     } else {
       await this.writeConversation({ status: "COMPLETED", endedAt, duration, endReason: reason, summaryStatus: "PENDING" });
       await this.writeLead({ aiCallStatus: "COMPLETED", lastAiCallAt: endedAt });
     }
 
-    // The customer's screen only needs "the call ended" - no transcript, no score, no submit step.
     this.transport.sendJson({ type: "call_ended", reason, duration, outcome: wasConnected ? "COMPLETED" : "FAILED" });
     this.transport.close(1000, "call ended");
     this.emit("finished", reason);
 
     if (wasConnected) {
-      // Fire-and-forget: summary + lead scoring never block the customer.
       analyzeAndStoreConversation(this.conversationId)
         .then((r) => this.emit("analyzed", r))
         .catch((e) => console.error("[call] analysis error", e?.message));
     }
   }
-
-  /* ------------------------------ persistence ------------------------------ */
 
   persistMessages(entries) {
     this.pendingWrites = this.pendingWrites

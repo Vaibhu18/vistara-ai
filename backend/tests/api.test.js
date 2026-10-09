@@ -110,7 +110,6 @@ test("properties: public browsing hides inactive + staff data; filters/paginatio
   const detail = await pub.get(`/properties/${S.property._id}`);
   assert.equal(detail.body.data.property.createdBy, undefined);
   assert.equal((await pub.get("/properties/not-an-id")).status, 400);
-  // regex special chars must not 500
   assert.equal((await pub.get("/properties?search=%28%28")).status, 200);
   assert.equal((await pub.get("/properties?search[$ne]=x")).status, 400);
   assert.equal((await pub.get("/properties?status=INACTIVE")).body.data.properties.some((p) => p.status === "INACTIVE"), false);
@@ -137,7 +136,6 @@ test("properties: staff create/update/validate/deactivate + configuration manage
   assert.equal((await emp.get(`/properties/${id}`)).body.data.property.startingPrice, 4500000);
   await emp.put(`/properties/${id}/configurations/${c2.body.data.configuration._id}`, { price: 3900000 });
   assert.equal((await emp.get(`/properties/${id}`)).body.data.property.startingPrice, 3900000);
-  // a config id from a different property must not be editable through this property
   assert.equal((await emp.put(`/properties/${id}/configurations/${(await ctx.models.Config.findOne({ propertyId: S.property._id }))._id}`, { price: 1 })).status, 404);
   assert.equal((await emp.put(`/properties/${id}`, { startingPrice: 1, tagline: "Skyline living" })).body.data.property.startingPrice, 3900000, "derived field can't be forced");
   assert.equal((await emp.put(`/properties/${id}`, { availableUnits: 999 })).status, 400);
@@ -191,10 +189,8 @@ test("leads: employee scoping can't be bypassed by search; assignment rules", as
   assert.equal((await emp.get(`/leads?employeeId=${S.emp2._id}`)).body.data.leads.some((l) => l.name === "Alpha Theirs"), false);
   assert.equal((await emp.get("/leads?status[$ne]=NEW")).status, 400);
 
-  // claim, can't assign to someone else
   assert.equal((await emp.put(`/leads/${pool._id}`, { assignedEmployee: String(S.emp2._id) })).status, 403);
   assert.equal((await emp.put(`/leads/${pool._id}`, { assignedEmployee: String(S.emp1._id) })).status, 200);
-  // status + notes; score/temperature are not editable
   const upd = await emp.put(`/leads/${mine._id}`, { status: "FOLLOW_UP", note: "Called, will revisit", leadScore: 100 });
   assert.equal(upd.status, 200);
   assert.equal(upd.body.data.lead.status, "FOLLOW_UP");

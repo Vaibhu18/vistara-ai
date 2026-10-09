@@ -1,7 +1,6 @@
 import ENV from "../../config/env.js";
 import Lead from "../../models/lead.model.js";
 import Property from "../../models/property.model.js";
-import PropertyConfiguration from "../../models/propertyConfiguration.model.js";
 import Conversation from "../../models/conversation.model.js";
 import { upsertLeadFromCustomer } from "../lead.service.js";
 import { createCallToken, verifyLeadToken } from "../../utils/jwt.js";
@@ -13,12 +12,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const provided = (v) => v !== undefined && v !== null && v !== "" && v !== "Not Specified" && v !== "Not Disclosed";
 
-/**
- * Create a voice-call session and return a short-lived, single-use token that lets the customer's browser
- * open the media WebSocket. Nothing is dialled here - the WebSocket handshake starts the call.
- */
 export async function createCallSession(body) {
-  if (!ENV.GEMINI_API_KEY) {
+  if (!ENV.GEMINI_API_KEYS.length) {
     throw new HttpError(503, "AI_NOT_CONFIGURED", "The AI voice assistant is not available right now. Please submit an enquiry and our team will call you.");
   }
 
@@ -47,10 +42,8 @@ export async function createCallSession(body) {
     ({ lead } = await upsertLeadFromCustomer(body, { source: body.mode === "OUTBOUND" ? "AI_CALLBACK" : "AI_ASSISTANT" }));
   }
 
-  // ---- abuse protection ----
   const sameNumberLeadIds = await Lead.find({ phone: lead.phone }).distinct("_id");
 
-  // Invalidate any previous uncompleted or abandoned calls if requested (retry) or older than 25s
   const cleanupCutoff = body.cancelPrevious ? new Date() : new Date(Date.now() - 25_000);
   await Conversation.updateMany(
     { leadId: { $in: sameNumberLeadIds }, status: { $in: ["INITIATED", "RINGING"] }, createdAt: { $lt: cleanupCutoff } },
@@ -66,7 +59,7 @@ export async function createCallSession(body) {
     Conversation.countDocuments({
       leadId: { $in: sameNumberLeadIds },
       status: "COMPLETED",
-      duration: { $gte: 20 }, // Only count real completed conversations, not aborted or test attempts
+      duration: { $gte: 20 },
       createdAt: { $gte: new Date(Date.now() - DAY_MS) },
     }),
   ]);
@@ -76,8 +69,6 @@ export async function createCallSession(body) {
     throw new HttpError(429, "TOO_MANY_CALLS", "You have reached the daily limit for AI calls. Our team will contact you shortly.");
   }
 
-  // What the assistant is told about the customer. Stored status quo data is only used once the caller
-  // proved they own the lead; otherwise only what was typed in THIS request is used (no data leakage).
   const language = provided(body.language) ? body.language : lead.language || "mr";
   const customerContext = {
     name: ownershipProven ? lead.name : body.name,
@@ -111,7 +102,6 @@ export async function createCallSession(body) {
   };
 }
 
-/** Close out calls that never finished (server restart, crashed tab, abandoned token). */
 export async function sweepStaleCalls() {
   const now = Date.now();
   const ago = (ms) => new Date(now - ms);

@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 process.env.NODE_ENV = "test";
+Object.assign(process.env, { GEMINI_API_KEYS: "key-a,key-b,key-c", GEMINI_API_KEY: "", GEMINI_API_KEY_1: "", GEMINI_API_KEY_2: "", GEMINI_LIVE_MODELS: "live-1,live-2,live-3" });
 const { normalizePhone } = await import("../src/utils/phone.js");
 const { spokenInr, formatInr } = await import("../src/utils/inr.js");
 const { escapeRegex } = await import("../src/utils/regex.js");
 const { buildSystemInstruction, sanitizeForPrompt, addressFor } = await import("../src/ai/prompt.js");
 const { sanitizeAnalysis, temperatureForScore } = await import("../src/ai/conversationAnalysis.js");
+const { planAttempts, reportFailure, reportSuccess, classifyError, resetPool } = await import("../src/ai/geminiPool.js");
+const { default: ENV } = await import("../src/config/env.js");
 const { TranscriptBuffer } = await import("../src/services/voice/callSession.js");
 
 test("phone normalisation", () => {
@@ -64,9 +67,61 @@ test("TranscriptBuffer orders turns chronologically, incl. barge-in", async () =
   t.user("एक मिनिट ");
   t.user("थांबा");
   t.ai("आज तुम्हाला");
-  t.flush(); // interrupted
+  t.flush();
   t.ai("हो, सांगा."); t.flush();
   assert.deepEqual(out.map((m) => `${m.speaker}:${m.text}`), ["AI:नमस्कार आज तुम्हाला", "USER:एक मिनिट थांबा", "AI:हो, सांगा."]);
   t.flush();
   assert.equal(out.length, 3, "empty flush is a no-op");
+});
+
+test("gemini pool: random key+model per call, cool-downs skip bad pairs, never returns nothing", () => {
+  resetPool();
+  const keys = ENV.GEMINI_API_KEYS;
+  const models = ENV.GEMINI_LIVE_MODELS;
+  if (keys.length < 2 || models.length < 2) return;
+
+  const firstKeys = new Set();
+  const firstModels = new Set();
+  for (let i = 0; i < 400; i++) {
+    const [first] = planAttempts("live");
+    firstKeys.add(first.key);
+    firstModels.add(first.model);
+  }
+  assert.equal(firstKeys.size, keys.length);
+  assert.equal(firstModels.size, models.length);
+
+  const plan = planAttempts("live", { max: 10 });
+  assert.equal(new Set(plan.map((a) => a.key + "|" + a.model)).size, plan.length);
+  assert.notEqual(plan[0].key, plan[1].key);
+
+  const bad = planAttempts("live")[0];
+  assert.equal(reportFailure(bad.key, bad.model, new Error("HTTP 429 RESOURCE_EXHAUSTED")), "RATE_LIMIT");
+  for (let i = 0; i < 200; i++) {
+    const [first] = planAttempts("live");
+    assert.ok(!(first.key === bad.key && first.model === bad.model), "cooling pair chosen first");
+  }
+  assert.ok(planAttempts("live", { max: 99 }).some((a) => a.key === bad.key && a.model === bad.model));
+
+  resetPool();
+  reportFailure(keys[0], models[0], new Error("API key not valid"));
+  for (let i = 0; i < 100; i++) assert.notEqual(planAttempts("live")[0].key, keys[0]);
+  resetPool();
+  reportFailure(keys[0], models[0], new Error("models/x is not found (404)"));
+  for (let i = 0; i < 100; i++) assert.notEqual(planAttempts("live")[0].model, models[0]);
+
+  resetPool();
+  reportFailure(keys[1], models[1], new Error("HTTP 500"));
+  reportSuccess(keys[1], models[1]);
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) seen.add(planAttempts("live")[0].key + "|" + planAttempts("live")[0].model);
+  assert.ok(seen.has(keys[1] + "|" + models[1]));
+  resetPool();
+});
+
+test("gemini pool: error classification", () => {
+  assert.equal(classifyError(new Error("HTTP 429 RESOURCE_EXHAUSTED quota exceeded per minute")), "RATE_LIMIT");
+  assert.equal(classifyError(new Error("HTTP 429 You exceeded your current quota (per day)")), "QUOTA");
+  assert.equal(classifyError(new Error("Gemini Live closed during setup (1008) API key not valid")), "AUTH");
+  assert.equal(classifyError(new Error("HTTP 404 model not found")), "MODEL_MISSING");
+  assert.equal(classifyError(new Error("socket hang up")), "TRANSIENT");
 });

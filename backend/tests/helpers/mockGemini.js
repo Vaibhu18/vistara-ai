@@ -1,7 +1,6 @@
 import http from "http";
 import { WebSocketServer } from "ws";
 
-/** In-process stand-in for Gemini (REST generateContent + Live WebSocket) so tests need no API key. */
 export async function startMockGemini() {
   const state = {
     setups: [],
@@ -10,7 +9,7 @@ export async function startMockGemini() {
     audioStreamEnds: 0,
     liveConnections: 0,
     failLiveSetup: false,
-    failModels: new Set(), // live model names that should fail setup
+    failModels: new Set(),
     textRequests: [],
     analysis: {
       summary: "Customer asked about 2 BHK pricing and wants a Sunday site visit.",
@@ -21,7 +20,7 @@ export async function startMockGemini() {
       siteVisitInterested: true,
       preferredVisitDate: "Sunday 11 AM",
       unansweredQuestions: ["Is there a swimming pool?"],
-      leadScore: 120, // deliberately out of range - server must clamp
+      leadScore: 120,
       scoreReasons: ["+20 Specific configuration", "+20 Site visit requested"],
       nextAction: "Call to confirm Sunday visit.",
     },

@@ -5,6 +5,7 @@ import { bootstrap, Client, seedBasics } from "./helpers/bootstrap.js";
 
 const ctx = await bootstrap("vistara_test_calls");
 const { default: ENV } = await import("../src/config/env.js");
+const { resetPool } = await import("../src/ai/geminiPool.js");
 test.after(() => ctx.stop());
 const S = await seedBasics(ctx.models);
 const { Conversation, Lead } = ctx.models;
@@ -26,7 +27,6 @@ const body = (over = {}) => ({
 });
 const pub = new Client(ctx.baseUrl);
 
-/** Open the media socket and collect everything the browser would receive. */
 function connect(token) {
   const ws = new WebSocket(`${ctx.wsUrl}?token=${encodeURIComponent(token)}`);
   const c = { ws, json: [], audio: [], closed: null };
@@ -57,7 +57,7 @@ test("INBOUND: AI speaks first, audio flows both ways, transcript stored, auto-s
   const c = connect(callToken);
   await c.opened;
   await until(() => c.has("connected"));
-  await until(() => c.audio.length > 0); // greeting audio arrives with no user input at all => AI-first
+  await until(() => c.audio.length > 0);
   assert.equal(ctx.mock.state.clientContents.length, 1);
   assert.match(ctx.mock.state.clientContents[0].turns[0].parts[0].text, /call connected/);
 
@@ -65,10 +65,8 @@ test("INBOUND: AI speaks first, audio flows both ways, transcript stored, auto-s
   await until(() => c.audio.length >= 2);
   assert.ok(ctx.mock.state.audioChunks >= 1, "mic audio reached Gemini");
 
-  // No transcript is ever sent to the customer's browser
   assert.ok(c.json.every((m) => !("text" in m) && !("transcript" in m)), JSON.stringify(c.json));
 
-  // hang up WITHOUT any "submit" step: closing the socket is enough
   c.ws.close();
   const conv = await until(async () => {
     const x = await Conversation.findById(callId).lean();
@@ -94,7 +92,7 @@ test("INBOUND: AI speaks first, audio flows both ways, transcript stored, auto-s
 test("system prompt: verified data only, language, honorific, direction, no leakage of unproven lead data", async () => {
   const setup = ctx.mock.state.setups.at(-1);
   const text = setup.systemInstruction.parts[0].text;
-  assert.equal(setup.model, `models/${ENV.GEMINI_LIVE_MODEL}`);
+  assert.ok(ENV.GEMINI_LIVE_MODELS.map((m) => `models/${m}`).includes(setup.model));
   assert.deepEqual(setup.generationConfig.responseModalities, ["AUDIO"]);
   assert.ok(setup.inputAudioTranscription && setup.outputAudioTranscription, "both transcriptions on");
   assert.ok(setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs >= 500);
@@ -209,10 +207,8 @@ test("abuse limits: one active call per number; ownership proof for existing lea
   assert.equal(a.status, 201);
   assert.equal((await pub.post("/ai/calls", b)).status, 409);
 
-  // IDOR: a raw/forged lead token cannot attach to someone else's lead
   assert.equal((await pub.post("/ai/calls", { mode: "INBOUND", consent: true, propertyId: String(S.property._id), leadToken: "forged" })).status, 401);
 
-  // proper flow: enquiry -> leadToken -> call without retyping; context comes from the stored lead
   const inq = await pub.post("/leads", { propertyId: String(S.property._id), name: "Meera Joshi", phone: "98765 43210", budget: "₹60 Lakhs", message: "Need parking", gender: "Female" });
   const call = await pub.post("/ai/calls", { mode: "OUTBOUND", consent: true, propertyId: String(S.property._id), leadToken: inq.body.data.leadToken, language: "hi" });
   assert.equal(call.status, 201);
@@ -221,7 +217,6 @@ test("abuse limits: one active call per number; ownership proof for existing lea
   assert.equal(conv.customerContext.budget, "₹60 Lakhs");
   assert.equal(conv.language, "hi");
 
-  // Same phone typed by a stranger (no token): previous budget/message must NOT reach the AI context
   const stranger = await pub.post("/ai/calls", { mode: "INBOUND", consent: true, propertyId: String(S.property._id), name: "Not Meera", phone: "98765 43210" });
   assert.equal(stranger.status, 409, "number already has an active call");
 });
@@ -242,16 +237,20 @@ test("AI unavailable: every live model fails => customer gets an error, call mar
   ctx.mock.state.failLiveSetup = false;
 });
 
-test("model fallback: primary live model down => falls back to the legacy live model", async () => {
-  ctx.mock.state.failModels.add(ENV.GEMINI_LIVE_MODEL);
-  const r = await pub.post("/ai/calls", body());
-  const c = connect(r.body.data.callToken);
-  await c.opened;
-  await until(() => c.has("connected"));
-  assert.equal(ctx.mock.state.setups.at(-1).model, `models/${ENV.GEMINI_LIVE_FALLBACK_MODEL}`);
-  c.send({ type: "end_call" });
-  await until(() => c.has("call_ended"));
+test("model fallback: one live model down => the call still connects on another model", async () => {
+  const [down, up] = ENV.GEMINI_LIVE_MODELS;
+  ctx.mock.state.failModels.add(down);
+  for (let i = 0; i < 3; i++) {
+    const r = await pub.post("/ai/calls", body());
+    const c = connect(r.body.data.callToken);
+    await c.opened;
+    await until(() => c.has("connected"));
+    assert.equal(ctx.mock.state.setups.at(-1).model, `models/${up}`);
+    c.send({ type: "end_call" });
+    await until(() => c.has("call_ended"));
+  }
   ctx.mock.state.failModels.clear();
+  resetPool();
 });
 
 test("mute flushes audio; summary failure is non-fatal and retryable by staff", async () => {
@@ -269,7 +268,7 @@ test("mute flushes audio; summary failure is non-fatal and retryable by staff", 
   await sleep(150);
   assert.equal(ctx.mock.state.audioChunks, chunks, "muted mic audio is not forwarded");
   c.send({ type: "end_call" });
-  await until(() => c.has("call_ended")); // customer is never blocked by the summary
+  await until(() => c.has("call_ended"));
   const conv = await until(async () => {
     const x = await Conversation.findById(r.body.data.callId).lean();
     return x.summaryStatus === "FAILED" ? x : null;

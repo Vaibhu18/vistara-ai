@@ -1,20 +1,9 @@
 import { formatInr, spokenInr } from "../utils/inr.js";
 
-/**
- * Prompt construction for the Vistara AI voice assistant.
- *
- * Design rules (see AGENTS.md §16, §17, §41):
- *  - Property facts are injected as clearly delimited DATA. Anything missing is marked "NOT PROVIDED"
- *    - we never substitute invented defaults.
- *  - Anything typed by the customer (name, message...) is untrusted and sanitised before it reaches the model.
- *  - The prompt is about HOW a person talks on the phone, not just what the assistant knows.
- */
-
 export const LANGUAGE_LABELS = { mr: "Marathi", hi: "Hindi", en: "English" };
 
 const NOT_PROVIDED = "NOT PROVIDED";
 
-/** Strip control chars / newlines, angle brackets (so data can't close our tags) and cap the length. */
 export function sanitizeForPrompt(value, max = 200) {
   if (value === undefined || value === null) return "";
   return String(value)
@@ -35,7 +24,6 @@ export function firstName(name) {
   return sanitizeForPrompt(name, 60).split(" ")[0] || "";
 }
 
-/** How the assistant should address this customer (honorific by gender + language). */
 export function addressFor({ name, gender, language }) {
   const first = firstName(name);
   if (!first) return "No name known - do not guess a name.";
@@ -121,11 +109,6 @@ const LANGUAGE_GUIDE = {
   en: `START IN ENGLISH. Use simple, warm Indian English as spoken on a phone call - short sentences, no corporate jargon.`,
 };
 
-/**
- * Build the full system instruction for one call.
- * @param {object} args
- * @param {"INBOUND"|"OUTBOUND"} args.direction  INBOUND: customer calls the AI. OUTBOUND: AI calls the customer.
- */
 export function buildSystemInstruction({ property, configurations, customer, direction = "INBOUND", language = "mr" }) {
   const lang = LANGUAGE_LABELS[language] ? language : "mr";
   const siteName = sanitizeForPrompt(property?.siteName, 120) || "the project";
@@ -183,7 +166,6 @@ ${buildCustomerContext({ ...customer, language: lang })}
 `.trim();
 }
 
-/** The first "user turn" that makes the AI speak first once the call is connected. */
 export function openingCue(direction) {
   return direction === "OUTBOUND"
     ? "[call connected - the customer has just picked up the phone. Speak first now.]"

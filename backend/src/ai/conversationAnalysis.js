@@ -6,12 +6,6 @@ import { generateJson } from "./geminiText.js";
 import { sanitizeForPrompt } from "./prompt.js";
 import { formatInr } from "../utils/inr.js";
 
-/**
- * Post-call analysis: structured summary + explainable lead score.
- * The model's JSON is NEVER trusted as-is: every field is coerced/clamped, and the temperature is
- * derived from the score on the server (80+ HOT, 50-79 WARM, else COLD).
- */
-
 export function temperatureForScore(score) {
   if (score >= 80) return "HOT";
   if (score >= 50) return "WARM";
@@ -29,7 +23,6 @@ export function sanitizeAnalysis(raw, { userWordCount = 0 } = {}) {
   if (!Number.isFinite(score)) throw new Error("Analysis has no numeric leadScore");
   score = Math.min(100, Math.max(0, score));
 
-  // A call where the customer barely said anything cannot indicate strong buying intent.
   if (userWordCount < 3) score = Math.min(score, 25);
 
   const summary = str(raw.summary, 1200);
@@ -95,7 +88,6 @@ Return the JSON analysis.`,
   };
 }
 
-/** Pure function: calls Gemini + validates. Throws on failure. */
 export async function analyzeConversation(ctx) {
   const { system, prompt } = buildAnalysisPrompt(ctx);
   const userWordCount = ctx.conversation.messages
@@ -116,10 +108,6 @@ export async function analyzeConversation(ctx) {
 
 const PURPOSE_MAP = { "self use": "Self Use", "self-use": "Self Use", selfuse: "Self Use", investment: "Investment", invest: "Investment" };
 
-/**
- * Load a finished conversation, analyse it, and write the result to the conversation and its lead.
- * Idempotent and safe to re-run. Never throws - returns { ok }.
- */
 export async function analyzeAndStoreConversation(conversationId) {
   try {
     const conversation = await Conversation.findById(conversationId);
@@ -162,7 +150,6 @@ export async function analyzeAndStoreConversation(conversationId) {
     });
     await conversation.save();
 
-    // ---- keep the lead in sync ----
     lead.leadScore = a.leadScore;
     lead.scoreReasons = a.scoreReasons;
     lead.leadTemperature = a.leadTemperature;

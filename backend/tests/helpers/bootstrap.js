@@ -1,10 +1,6 @@
 import http from "http";
 import { startMockGemini } from "./mockGemini.js";
 
-/**
- * Boots the REAL app + live gateway in-process against a real MongoDB-compatible database and a mock Gemini.
- * Env must be set before the app modules are imported (config is frozen at import time).
- */
 export async function bootstrap(dbName, extraEnv = {}) {
   const mock = await startMockGemini();
   let uri = process.env.TEST_MONGO_URI;
@@ -21,7 +17,10 @@ export async function bootstrap(dbName, extraEnv = {}) {
     NODE_ENV: "test",
     MONGO_URI: dbUri,
     GEMINI_API_KEY: "test-key",
-    GEMINI_API_KEYS: "test-key",
+    GEMINI_API_KEY_1: "",
+    GEMINI_API_KEY_2: "",
+    GEMINI_API_KEYS: "test-key,test-key-b,test-key-c",
+    GEMINI_LIVE_MODELS: "gemini-3.8-live,gemini-3.1-flash-live-preview",
     GEMINI_LIVE_MODEL: "gemini-3.8-live",
     GEMINI_LIVE_FALLBACK_MODEL: "gemini-3.1-flash-live-preview",
     GEMINI_LIVE_URL: mock.liveUrl,
@@ -71,7 +70,6 @@ export async function bootstrap(dbName, extraEnv = {}) {
   };
 }
 
-/** Tiny cookie-aware fetch client. */
 export class Client {
   constructor(baseUrl) {
     this.baseUrl = baseUrl;
@@ -94,9 +92,7 @@ export class Client {
     let json = null;
     try {
       json = await res.json();
-    } catch {
-      /* no body */
-    }
+    } catch {}
     return { status: res.status, body: json };
   }
   get = (p, h) => this.req("GET", p, undefined, h);

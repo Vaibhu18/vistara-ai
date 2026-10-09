@@ -10,29 +10,18 @@ import { CallSession } from "./callSession.js";
 
 export const LIVE_PATH = "/api/v1/ai/live";
 
-// Application close codes
 export const CLOSE = { BAD_TOKEN: 4401, CALL_UNAVAILABLE: 4409, FORBIDDEN_ORIGIN: 4403 };
 
 function originAllowed(origin, host) {
-  if (!origin) return true; // non-browser clients (tests, curl). A valid single-use call token is still required.
+  if (!origin) return true;
   if (ENV.CLIENT_URLS.includes(origin)) return true;
   try {
-    return new URL(origin).host === host; // frontend served from the same host as the API
+    return new URL(origin).host === host;
   } catch {
     return false;
   }
 }
 
-/**
- * WebSocket gateway for browser voice calls: /api/v1/ai/live?token=<single-use call token>
- *
- * Wire protocol
- *   client -> server  binary : raw PCM16 mono @16 kHz microphone audio
- *                     json   : {type:"answer"|"decline"|"end_call"} | {type:"mute", muted:boolean}
- *   server -> client  binary : raw PCM16 mono @24 kHz assistant audio
- *                     json   : {type:"state"|"ringing"|"connected"|"interrupted"|"time_limit"|"call_ended"|"error", ...}
- * The transcript is NEVER sent to the browser.
- */
 export function initLiveGateway(httpServer, { liveClientFactory } = {}) {
   const wss = new WebSocketServer({
     server: httpServer,
@@ -63,7 +52,6 @@ export function initLiveGateway(httpServer, { liveClientFactory } = {}) {
         return transport.close(CLOSE.BAD_TOKEN, "bad token");
       }
 
-      // Atomically claim the call: a token can open exactly one session.
       const existing = await Conversation.findById(payload.cid).select("direction").lean();
       const nextStatus = existing?.direction === "OUTBOUND" ? "RINGING" : "IN_PROGRESS";
       const conversation = existing
@@ -91,7 +79,6 @@ export function initLiveGateway(httpServer, { liveClientFactory } = {}) {
       session.once("finished", () => sessions.delete(session));
 
       if (closedEarly || !transport.isOpen) {
-        // The customer left while we were loading - record it correctly.
         session.onTransportClosed();
         if (session.phase === "init") await session.finalize("DISCONNECTED");
         return;
@@ -104,7 +91,6 @@ export function initLiveGateway(httpServer, { liveClientFactory } = {}) {
     }
   });
 
-  // Drop half-open connections (phone lost signal) so their call is finalised and saved.
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (ws.isAlive === false) {
@@ -114,9 +100,7 @@ export function initLiveGateway(httpServer, { liveClientFactory } = {}) {
       ws.isAlive = false;
       try {
         ws.ping();
-      } catch {
-        /* ignore */
-      }
+      } catch {}
     }
   }, 20_000);
   heartbeat.unref();
@@ -126,7 +110,6 @@ export function initLiveGateway(httpServer, { liveClientFactory } = {}) {
     get activeSessions() {
       return sessions.size;
     },
-    /** Graceful shutdown: save every in-flight call before the process exits. */
     async closeAll() {
       clearInterval(heartbeat);
       await Promise.allSettled([...sessions].map((s) => s.finalize("DISCONNECTED")));
